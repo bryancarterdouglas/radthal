@@ -61,6 +61,7 @@ if _seed:
     PEER_NAMES.setdefault(_seed, "nœud de départ")
 import hashlib as _hashlib
 import ipaddress as _ipaddress
+import miner_info
 _PEER_SALT = os.urandom(8).hex()                                    # change a chaque demarrage : le pseudo ne permet pas de retrouver l'adresse
 _ANIMALS = ["Renard", "Loup", "Lynx", "Hibou", "Castor", "Blaireau", "Chamois", "Marmotte",
             "Aigle", "Cerf", "Ours", "Faucon", "Sanglier", "Héron", "Loutre", "Belette"]
@@ -559,7 +560,7 @@ def miner_section(st, workers, nethash):
         state, label = "idle", "En attente de ton mineur"
     num, unit = hs_parts(h1)
     return {"id": "miner", "type": "miner", "state": state, "label": label, "hashrate": {"num": num, "unit": unit},
-            "tries": tries_text(h1), "workers": online, "lastshare": last or None}
+            "tries": tries_text(h1), "workers": online, "lastshare": last or None, "info": miner_info.public()}
 
 
 
@@ -1400,8 +1401,6 @@ h1{font-size:24px;font-weight:800;letter-spacing:-.01em;margin:0}
 .miner{display:grid;grid-template-columns:minmax(240px,340px) 1fr;gap:22px;align-items:center;background:var(--card);border:1px solid var(--edge);border-radius:16px;padding:18px 20px}
 @media(max-width:640px){.miner{grid-template-columns:1fr}}
 .asic{width:100%;height:auto;display:block}
-.asic .gcon{fill:#161c29;stroke:#3a465c;stroke-width:1.2}
-.asic .gpins rect{fill:#7b89a6}
 .asic .gshd{fill:#000;opacity:.5}
 .asic .gsh{fill:url(#gpu-sh);stroke:#6f7fa3;stroke-width:1.5;stroke-linejoin:round}
 .asic .gsh2{fill:none;stroke:#fff;stroke-opacity:.22;stroke-width:1}
@@ -1418,13 +1417,26 @@ h1{font-size:24px;font-weight:800;letter-spacing:-.01em;margin:0}
 .asic .mblur{fill:url(#gpu-mb);opacity:0}
 .asic .ghub{fill:#121826;stroke:#7a8bb0;stroke-width:1.5}
 .asic .gredr{fill:none;stroke:#EF4135;stroke-width:1.6}
-.asic .ghub2{fill:#1d2638;stroke:#2f3a52;stroke-width:1}
-.asic .gscr{fill:#aab5c9}
+.asic .ghub2{fill:#0a0f1a;stroke:#2f3a52;stroke-width:1}
+.asic .gfv{fill:#cfe3ff;font:800 11px Inter,system-ui,sans-serif;letter-spacing:-.01em}
+.asic .gfu{fill:#8fa2c8;font:700 4.4px Inter,system-ui,sans-serif;letter-spacing:.1em}
 .asic .gred{fill:#EF4135;stroke:#3a0b08;stroke-width:.8}
 .asic .gslat.gsr{fill:url(#gpu-rd)}
 .asic .gslat.gsb{fill:url(#gpu-bu)}
-.asic .gwedge{fill:url(#gpu-bu);stroke:#06214a;stroke-width:1}
-.asic .gwedge2{fill:url(#gpu-rd);stroke:#3a0b08;stroke-width:1}
+.asic .gtp,.asic .gmp{fill:#050a13;stroke:#6a7ca4;stroke-width:1.1;stroke-linejoin:round}
+.asic .gmp2{fill:none;stroke:#fff;stroke-opacity:.16;stroke-width:.8}
+.asic .gtgl,.asic .gpg{fill:#2f7fff;opacity:.38}
+.asic .gtl,.asic .gml{fill:#8fa2c8;font:700 4.8px Inter,system-ui,sans-serif;letter-spacing:.22em}
+.asic .gtv{fill:#cfe3ff;font:800 14px Inter,system-ui,sans-serif}
+.asic .gtd{font-size:6.6px;font-weight:700;fill:#8fa2c8}
+.asic .gmv{fill:#cfe3ff;font:800 9.6px Inter,system-ui,sans-serif}
+.asic .gtt{fill:#14203a}
+.asic .gtg{fill:#3d8bff}
+.asic.t1 .gtv{fill:#ffd9a3}.asic.t1 .gtg,.asic.t1 .gtgl{fill:#ffb25a}
+.asic.t2 .gtv{fill:#ffb0a8}.asic.t2 .gtg,.asic.t2 .gtgl{fill:#ff5a4d}
+.asic .gmb{fill:#16213a}
+.asic .gmb.on.b1{fill:#2f7fff}.asic .gmb.on.b2{fill:#8cc0ff}.asic .gmb.on.b3{fill:#ff5a4d}
+.asic .gmb.hide{display:none}
 .asic .gbring{fill:#02122a;stroke:#b6c1d6;stroke-width:2.2}
 .asic .gname{fill:#8F9195;font:700 9px Inter,system-ui,sans-serif;letter-spacing:.32em}
 .asic .glcdb{fill:url(#gpu-lcdb);stroke:#05080e;stroke-width:1.2}
@@ -1448,6 +1460,13 @@ h1{font-size:24px;font-weight:800;letter-spacing:-.01em;margin:0}
 .miner.on .fan.f2{animation-duration:1s}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes blink{50%{opacity:.35}}
+.minfo{margin-top:14px;padding-top:12px;border-top:1px solid var(--edge);font-size:13px;color:var(--mu)}
+.minfo b{color:var(--tx);font-weight:600}
+.minfo .mrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.minfo input{flex:1 1 150px;min-width:0;background:#0d1320;color:var(--tx);border:1px solid var(--edge);border-radius:8px;padding:7px 10px;font:14px Inter,system-ui,sans-serif}
+.minfo input:focus{outline:none;border-color:var(--acc)}
+.minfo .merr{color:var(--bad);margin-top:6px}
+.minfo .mhint{margin-top:6px;font-size:12px;opacity:.85}
 @keyframes glow{50%{opacity:.9}}
 .hashes{font:11px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#6c7a93;text-align:center;margin-top:8px}
 .hashes small{display:block;font:11px Inter,system-ui,sans-serif;color:var(--mu);opacity:.8;margin-top:2px}
@@ -1647,7 +1666,7 @@ R.chain=(rec,d)=>{
 };
 
 /* ---- mineur */
-const ASIC=`<svg class="asic" viewBox="16 0 384 204" aria-hidden="true"><defs>
+const ASIC=`<svg class="asic t0" viewBox="16 -4 384 208" aria-hidden="true"><defs>
 <linearGradient id="gpu-sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#53638a"/><stop offset=".1" stop-color="#2e3a55"/><stop offset=".55" stop-color="#18202f"/><stop offset="1" stop-color="#0c1018"/></linearGradient>
 <linearGradient id="gpu-pn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a3550"/><stop offset=".5" stop-color="#171e2e"/><stop offset="1" stop-color="#0f1520"/></linearGradient>
 <linearGradient id="gpu-bl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fa2c8"/><stop offset="1" stop-color="#2a3550"/></linearGradient>
@@ -1663,23 +1682,31 @@ const ASIC=`<svg class="asic" viewBox="16 0 384 204" aria-hidden="true"><defs>
 <path id="gpu-blade" d="M0 -13C-7 -22 -5 -37 -15 -49C-7 -54 8 -53 16 -46C13 -34 14 -22 6 -12Z"/>
 </defs>
 <ellipse cx="205" cy="198" rx="176" ry="5" fill="#000" opacity=".45" filter="url(#gpu-gl)"/>
-<rect class="gcon" x="286" y="4" width="66" height="13" rx="2"/><g class="gpins"><rect x="291" y="7" width="6" height="6"/><rect x="299" y="7" width="6" height="6"/><rect x="307" y="7" width="6" height="6"/><rect x="315" y="7" width="6" height="6"/><rect x="323" y="7" width="6" height="6"/><rect x="331" y="7" width="6" height="6"/><rect x="339" y="7" width="6" height="6"/></g>
 <path class="gshd" d="M25 33L45 15H365L393 41V151L369 189H51L25 163Z"/>
 <path class="gsh" d="M24 32L44 14H364L392 40V150L368 188H50L24 162Z"/>
 <path class="gsh2" d="M26 31L45 15.5H363"/>
 <path class="gpn" d="M34 38L48 23H360L382 45V148L362 178H54L34 158Z"/>
 <path class="gpn2" d="M35.5 37.5L48.6 24.5H359.4"/>
 <g class="gstrip"><rect class="glowb" x="64" y="17.5" width="272" height="3" rx="1.5" filter="url(#gpu-gl)"/><rect class="strip" x="64" y="17.5" width="272" height="3" rx="1.5"/></g>
+<g class="gmode"><path class="gpg" d="M272 1H356L360 5V19L356 23H272L268 19V5Z" filter="url(#gpu-gl)"/><path class="gmp" d="M272 1H356L360 5V19L356 23H272L268 19V5Z"/><path class="gmp2" d="M273 2.2H355"/>
+<text class="gml" x="275" y="9.4">MODE</text><text class="gmv" x="275" y="19.8">--</text>
+<rect class="gmb b1" x="334" y="13" width="5.6" height="6.8" rx="1"/><rect class="gmb b2" x="341.6" y="9" width="5.6" height="10.8" rx="1"/><rect class="gmb b3" x="349.2" y="5" width="5.6" height="14.8" rx="1"/></g>
 <g class="gsl gslr"><path class="gslat gsr" d="M366 62L380 71V75.5L366 66.5Z"/><path class="gslat gsr" d="M366 78L380 87V91.5L366 82.5Z"/><path class="gslat gsr" d="M366 94L380 103V107.5L366 98.5Z"/><path class="gslat gsr" d="M366 110L380 119V123.5L366 114.5Z"/></g>
 <g class="gsl gslb"><path class="gslat gsb" d="M29 71L43 62V66.5L29 75.5Z"/><path class="gslat gsb" d="M29 85L43 76V80.5L29 89.5Z"/><path class="gslat gsb" d="M29 99L43 90V94.5L29 103.5Z"/><path class="gslat gsb" d="M29 113L43 104V108.5L29 117.5Z"/><path class="gslat gsb" d="M29 127L43 118V122.5L29 131.5Z"/></g>
-<path class="gwedge" d="M180 24H230L219 42H191Z"/><path class="gwedge2" d="M192 46H218L212 54H198Z"/>
+<g class="gtemp"><path class="gtgl" d="M183 24H227L231 28V48L227 52H183L179 48V28Z" filter="url(#gpu-gl)"/><path class="gtp" d="M183 24H227L231 28V48L227 52H183L179 48V28Z"/><path class="gmp2" d="M184 25.2H226"/>
+<text class="gtl" x="205" y="31.8" text-anchor="middle">TEMP</text>
+<text class="gtv" x="205" y="44.4" text-anchor="middle"><tspan class="gtn">--</tspan><tspan class="gtd">°C</tspan></text>
+<rect class="gtt" x="187" y="47.3" width="36" height="2.3" rx="1.1"/><rect class="gtg" x="187" y="47.3" width="0" height="2.3" rx="1.1"/>
+<circle class="gred" cx="185.2" cy="29.2" r="1.4"/><circle class="gred" cx="224.8" cy="29.2" r="1.4"/></g>
 <g><circle class="gwell" cx="110" cy="88" r="63"/><circle class="grim glowc" cx="110" cy="88" r="61" filter="url(#gpu-gl)"/><circle class="grim" cx="110" cy="88" r="61"/>
 <circle class="gfr" cx="110" cy="88" r="58"/><circle class="gfi" cx="110" cy="88" r="54"/>
 <g class="fan f1"><g transform="translate(110 88)"><circle r="57" fill="none"/><use class="gbl" href="#gpu-blade" transform="rotate(0)"/><use class="gbl" href="#gpu-blade" transform="rotate(40)"/><use class="gbl" href="#gpu-blade" transform="rotate(80)"/><use class="gbl" href="#gpu-blade" transform="rotate(120)"/><use class="gbl" href="#gpu-blade" transform="rotate(160)"/><use class="gbl" href="#gpu-blade" transform="rotate(200)"/><use class="gbl" href="#gpu-blade" transform="rotate(240)"/><use class="gbl" href="#gpu-blade" transform="rotate(280)"/><use class="gbl" href="#gpu-blade" transform="rotate(320)"/><circle class="mblur" r="51"/></g></g>
-<circle class="ghub" cx="110" cy="88" r="13"/><circle class="gredr" cx="110" cy="88" r="10"/><circle class="ghub2" cx="110" cy="88" r="7"/><circle class="gscr" cx="110" cy="88" r="2.6"/><circle class="gred" cx="64" cy="42" r="2.3"/><circle class="gred" cx="156" cy="42" r="2.3"/><circle class="gred" cx="64" cy="134" r="2.3"/><circle class="gred" cx="156" cy="134" r="2.3"/></g><g><circle class="gwell" cx="300" cy="88" r="63"/><circle class="grim glowc" cx="300" cy="88" r="61" filter="url(#gpu-gl)"/><circle class="grim" cx="300" cy="88" r="61"/>
+<circle class="ghub" cx="110" cy="88" r="21"/><circle class="gredr" cx="110" cy="88" r="18"/><circle class="ghub2" cx="110" cy="88" r="15.4"/>
+<text class="gfv f1" x="110" y="90.4" text-anchor="middle">--</text><text class="gfu" x="110" y="97.6" text-anchor="middle">tr/min</text><circle class="gred" cx="64" cy="42" r="2.3"/><circle class="gred" cx="156" cy="42" r="2.3"/><circle class="gred" cx="64" cy="134" r="2.3"/><circle class="gred" cx="156" cy="134" r="2.3"/></g><g><circle class="gwell" cx="300" cy="88" r="63"/><circle class="grim glowc" cx="300" cy="88" r="61" filter="url(#gpu-gl)"/><circle class="grim" cx="300" cy="88" r="61"/>
 <circle class="gfr" cx="300" cy="88" r="58"/><circle class="gfi" cx="300" cy="88" r="54"/>
 <g class="fan f2"><g transform="translate(300 88)"><circle r="57" fill="none"/><use class="gbl" href="#gpu-blade" transform="rotate(0)"/><use class="gbl" href="#gpu-blade" transform="rotate(40)"/><use class="gbl" href="#gpu-blade" transform="rotate(80)"/><use class="gbl" href="#gpu-blade" transform="rotate(120)"/><use class="gbl" href="#gpu-blade" transform="rotate(160)"/><use class="gbl" href="#gpu-blade" transform="rotate(200)"/><use class="gbl" href="#gpu-blade" transform="rotate(240)"/><use class="gbl" href="#gpu-blade" transform="rotate(280)"/><use class="gbl" href="#gpu-blade" transform="rotate(320)"/><circle class="mblur" r="51"/></g></g>
-<circle class="ghub" cx="300" cy="88" r="13"/><circle class="gredr" cx="300" cy="88" r="10"/><circle class="ghub2" cx="300" cy="88" r="7"/><circle class="gscr" cx="300" cy="88" r="2.6"/><circle class="gred" cx="254" cy="42" r="2.3"/><circle class="gred" cx="346" cy="42" r="2.3"/><circle class="gred" cx="254" cy="134" r="2.3"/><circle class="gred" cx="346" cy="134" r="2.3"/></g>
+<circle class="ghub" cx="300" cy="88" r="21"/><circle class="gredr" cx="300" cy="88" r="18"/><circle class="ghub2" cx="300" cy="88" r="15.4"/>
+<text class="gfv f2" x="300" y="90.4" text-anchor="middle">--</text><text class="gfu" x="300" y="97.6" text-anchor="middle">tr/min</text><circle class="gred" cx="254" cy="42" r="2.3"/><circle class="gred" cx="346" cy="42" r="2.3"/><circle class="gred" cx="254" cy="134" r="2.3"/><circle class="gred" cx="346" cy="134" r="2.3"/></g>
 <circle class="glowb gbd" cx="205" cy="88" r="36" filter="url(#gpu-gl2)"/>
 <circle class="gbring" cx="205" cy="88" r="32"/>
 <g transform="translate(205 88) scale(0.245) translate(-128 -128)"><defs><linearGradient id="gpu-rimk" x1="0.1" y1="0" x2="0.9" y2="1"><stop offset="0" stop-color="#0055A4"/><stop offset="0.3" stop-color="#0055A4"/><stop offset="0.65" stop-color="#0055A4"/><stop offset="1" stop-color="#0055A4"/></linearGradient><radialGradient id="gpu-facek" cx="50%" cy="42%" r="70%"><stop offset="0" stop-color="#050b17"/><stop offset="0.55" stop-color="#050b17"/><stop offset="1" stop-color="#050b17"/></radialGradient><linearGradient id="gpu-lgk" gradientUnits="userSpaceOnUse" x1="0" y1="62" x2="0" y2="194"><stop offset="0" stop-color="#0055A4"/><stop offset="0.35" stop-color="#0055A4"/><stop offset="0.7" stop-color="#0055A4"/><stop offset="1" stop-color="#0055A4"/></linearGradient><radialGradient id="gpu-shinek" cx="30%" cy="22%" r="55%"><stop offset="0" stop-color="#fff" stop-opacity="0.28"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><filter id="gpu-shk" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.2"/></filter><clipPath id="gpu-clipk"><circle cx="128" cy="128" r="106"/></clipPath><path id="gpu-R" d="M75 77.13 88.2 78.3C88.49 93.4 88.49 108.5 88.49 123.75V130.2C88.49 145.45 88.49 160.55 88.2 175.36L75 176.67V181.66H126.9V176.67L113.41 175.36C112.97 160.4 112.97 145.3 112.97 129.91H120.01C131.3 129.91 134.82 135.77 136.87 147.79L141.12 168.02C142.59 179.9 150.07 183.86 163.55 183.86C170.88 183.86 174.99 183.13 181 181.66V176.67L167.95 175.8L163.41 151.75C160.91 137.24 155.64 129.03 136.43 126.53C159.59 123.02 167.66 111.73 167.66 99.7C167.66 82.26 153.58 72.14 127.93 72.14H75ZM113.41 77.71H121.62C136.43 77.71 144.2 85.63 144.2 100.14C144.2 113.49 137.9 124.48 121.48 124.48H112.97C112.97 107.62 112.97 92.52 113.41 77.71Z"/></defs><circle cx="128" cy="128" r="124" fill="url(#gpu-rimk)"/><circle cx="128" cy="128" r="108.2" fill="#02122a"/><circle cx="128" cy="128" r="106" fill="url(#gpu-facek)"/><circle cx="128" cy="34" r="3.7" fill="#8F9195"/><circle cx="140.27" cy="34.8" r="3.7" fill="#8F9195"/><circle cx="152.33" cy="37.2" r="3.7" fill="#8F9195"/><circle cx="163.97" cy="41.16" r="3.7" fill="#8F9195"/><circle cx="175" cy="46.59" r="7.4" fill="#02122a" stroke="#EF4135" stroke-width="3.2"/><circle cx="175" cy="46.59" r="2.4" fill="#EF4135"/><circle cx="185.22" cy="53.42" r="3.7" fill="#8F9195"/><circle cx="194.47" cy="61.53" r="3.7" fill="#8F9195"/><circle cx="202.58" cy="70.78" r="3.7" fill="#8F9195"/><circle cx="209.41" cy="81" r="3.7" fill="#8F9195"/><circle cx="214.84" cy="92.03" r="3.7" fill="#8F9195"/><circle cx="218.8" cy="103.67" r="3.7" fill="#8F9195"/><circle cx="221.2" cy="115.73" r="3.7" fill="#8F9195"/><circle cx="222" cy="128" r="7.4" fill="#02122a" stroke="#EF4135" stroke-width="3.2"/><circle cx="222" cy="128" r="2.4" fill="#EF4135"/><circle cx="221.2" cy="140.27" r="3.7" fill="#8F9195"/><circle cx="218.8" cy="152.33" r="3.7" fill="#8F9195"/><circle cx="214.84" cy="163.97" r="3.7" fill="#8F9195"/><circle cx="209.41" cy="175" r="3.7" fill="#8F9195"/><circle cx="202.58" cy="185.22" r="3.7" fill="#8F9195"/><circle cx="194.47" cy="194.47" r="3.7" fill="#8F9195"/><circle cx="185.22" cy="202.58" r="3.7" fill="#8F9195"/><circle cx="175" cy="209.41" r="7.4" fill="#02122a" stroke="#EF4135" stroke-width="3.2"/><circle cx="175" cy="209.41" r="2.4" fill="#EF4135"/><circle cx="163.97" cy="214.84" r="3.7" fill="#8F9195"/><circle cx="152.33" cy="218.8" r="3.7" fill="#8F9195"/><circle cx="140.27" cy="221.2" r="3.7" fill="#8F9195"/><circle cx="128" cy="222" r="3.7" fill="#8F9195"/><circle cx="115.73" cy="221.2" r="3.7" fill="#8F9195"/><circle cx="103.67" cy="218.8" r="3.7" fill="#8F9195"/><circle cx="92.03" cy="214.84" r="3.7" fill="#8F9195"/><circle cx="81" cy="209.41" r="7.4" fill="#02122a" stroke="#EF4135" stroke-width="3.2"/><circle cx="81" cy="209.41" r="2.4" fill="#EF4135"/><circle cx="70.78" cy="202.58" r="3.7" fill="#8F9195"/><circle cx="61.53" cy="194.47" r="3.7" fill="#8F9195"/><circle cx="53.42" cy="185.22" r="3.7" fill="#8F9195"/><circle cx="46.59" cy="175" r="3.7" fill="#8F9195"/><circle cx="41.16" cy="163.97" r="3.7" fill="#8F9195"/><circle cx="37.2" cy="152.33" r="3.7" fill="#8F9195"/><circle cx="34.8" cy="140.27" r="3.7" fill="#8F9195"/><circle cx="34" cy="128" r="7.4" fill="#02122a" stroke="#EF4135" stroke-width="3.2"/><circle cx="34" cy="128" r="2.4" fill="#EF4135"/><circle cx="34.8" cy="115.73" r="3.7" fill="#8F9195"/><circle cx="37.2" cy="103.67" r="3.7" fill="#8F9195"/><circle cx="41.16" cy="92.03" r="3.7" fill="#8F9195"/><circle cx="46.59" cy="81" r="3.7" fill="#8F9195"/><circle cx="53.42" cy="70.78" r="3.7" fill="#8F9195"/><circle cx="61.53" cy="61.53" r="3.7" fill="#8F9195"/><circle cx="70.78" cy="53.42" r="3.7" fill="#8F9195"/><circle cx="81" cy="46.59" r="7.4" fill="#02122a" stroke="#EF4135" stroke-width="3.2"/><circle cx="81" cy="46.59" r="2.4" fill="#EF4135"/><circle cx="92.03" cy="41.16" r="3.7" fill="#8F9195"/><circle cx="103.67" cy="37.2" r="3.7" fill="#8F9195"/><circle cx="115.73" cy="34.8" r="3.7" fill="#8F9195"/><use href="#gpu-R" transform="translate(0 4)" fill="#000" fill-opacity="0.6" filter="url(#gpu-shk)"/><use href="#gpu-R" transform="translate(2.2 3)" fill="#003a75"/><use href="#gpu-R" fill="url(#gpu-lgk)"/></g>
@@ -1692,17 +1719,67 @@ const ASIC=`<svg class="asic" viewBox="16 0 384 204" aria-hidden="true"><defs>
 <circle class="gred" cx="49" cy="166" r="2.6"/></svg>`;
 const HEX="0123456789abcdef";
 function rhash(n){let s="";for(let i=0;i<(n||32);i++)s+=HEX[Math.random()*16|0];return s;}
+function fillCard(svg,inf){
+ const q=s=>svg.querySelector(s),T=(el,t)=>{if(el&&el.textContent!==t)el.textContent=t;};
+ const ok=!!inf&&inf.state==="ok",t=ok&&inf.temp&&inf.temp.max!=null?inf.temp:null;
+ T(q(".gtn"),t?String(t.max):"--");
+ svg.setAttribute("class","asic t"+(t&&t.level?t.level:0));
+ q(".gtg").setAttribute("width",t?(36*Math.max(.06,Math.min(1,(t.max-30)/80))).toFixed(1):"0");
+ const m=ok&&inf.mode?inf.mode:{k:"MODE",v:"--",n:null};
+ T(q(".gml"),m.k);T(q(".gmv"),m.v);
+ svg.querySelectorAll(".gmb").forEach((b,i)=>{b.classList.toggle("hide",m.n==null);b.classList.toggle("on",m.n!=null&&i<m.n);});
+ const f=ok&&inf.fans?inf.fans:[],fv=svg.querySelectorAll(".gfv");
+ T(fv[0],f.length?String(f[0]):"--");T(fv[1],f.length?String(f.length>1?f[1]:f[0]):"--");
+}
+function minfoPost(rec,addr,done){
+ fetch("api/miner",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({addr:addr})})
+  .then(r=>r.json().catch(()=>({ok:false,error:"Réponse illisible."})))
+  .then(j=>{if(j.ok){rec.inf=j;rec.hold=Date.now()+4000;rec.edit=false;fillCard(rec.svg,j);minfoUI(rec,j);}done(j);})
+  .catch(()=>done({ok:false,error:"Impossible de joindre la page."}));
+}
+function minfoUI(rec,inf){
+ if(!rec.mi){rec.mi=$("div","minfo");rec.mview="";}
+ const set=!!inf&&inf.set,view=(rec.edit||!set)?"form":"info";
+ if(rec.mview!==view){
+  rec.mview=view;rec.mi.textContent="";
+  if(view==="form"){
+   const t=$("div","");t.append($("b","","Relier ton mineur"),document.createTextNode(" : la carte affichera sa température, son mode et la vitesse de ses ventilateurs."));
+   const row=$("div","mrow"),inp=$("input"),ok=$("button","cp","Enregistrer");
+   inp.type="text";inp.placeholder="Adresse du mineur, ex. 192.168.1.50";inp.inputMode="decimal";inp.autocomplete="off";inp.spellcheck=false;inp.maxLength=15;ok.type="button";
+   row.append(inp,ok);
+   if(set){const no=$("button","cp","Annuler");no.type="button";no.onclick=()=>{rec.edit=false;rec.mview="";minfoUI(rec,rec.inf);};row.append(no);}
+   const err=$("div","merr");err.style.display="none";
+   const go=()=>{ok.disabled=true;err.style.display="none";minfoPost(rec,inp.value.trim(),j=>{ok.disabled=false;if(!j.ok){err.textContent=j.error||"Échec.";err.style.display="";}});};
+   ok.onclick=go;inp.onkeydown=e=>{if(e.key==="Enter")go();};
+   rec.mi.append(t,row,err,$("div","mhint","Reconnus tout seuls : Avalon, Antminer, Bitaxe. Lecture seule : rien n'est jamais modifié sur ton mineur. L'adresse reste sur cette machine."));
+  }else{
+   rec.mline=$("div","");const row=$("div","mrow"),ch=$("button","cp","Changer l'adresse"),rm=$("button","cp","Retirer");
+   ch.type=rm.type="button";ch.onclick=()=>{rec.edit=true;minfoUI(rec,rec.inf);};
+   rm.onclick=()=>{rm.disabled=true;minfoPost(rec,"",()=>{rm.disabled=false;});};
+   row.append(ch,rm);rec.mi.append(rec.mline,row);
+  }
+ }
+ if(view==="info"){
+  let tx;
+  if(inf.state==="ok"){const nm=[inf.brand,inf.model].filter(Boolean).join(" ");
+   const bits=[];if(inf.fan_pct!=null)bits.push("ventilateur "+inf.fan_pct+" %");bits.push(inf.age<8?"à l'instant":"il y a "+inf.age+" s");
+   rec.mline.textContent="";rec.mline.append($("b","",nm||"Mineur")," relié · "+bits.join(" · "));return;}
+  tx=inf.state==="fail"?"Mineur injoignable. Vérifie qu'il est allumé et sur le même réseau que cet appareil.":"Lecture du mineur en cours…";
+  if(rec.mline.textContent!==tx)rec.mline.textContent=tx;
+ }
+}
 R.miner=(rec,d)=>{
  if(!rec.el){
   rec.el=$("section","sec");rec.el.append($("h2","","Mon mineur"));
-  rec.box=$("div","miner");const left=$("div","");left.innerHTML=ASIC;
+  rec.box=$("div","miner");const left=$("div","");left.innerHTML=ASIC;rec.svg=left.querySelector("svg");
   rec.hashes=$("div","hashes");left.append(rec.hashes);
   rec.lcd=[...left.querySelectorAll(".glcd")];rec.lines=[rhash(58),rhash(58),rhash(58)];rec.lcd.forEach((t,i)=>{t.textContent=rec.lines[i];});
   const right=$("div","");rec.st=$("div","mstate");rec.st.append($("i"),$("span"));
   rec.big=$("div","big");rec.bn=$("span","n","0");rec.bu=$("span","u","");rec.big.append(rec.bn,rec.bu);
   rec.tries=$("div","tries");rec.foot=$("div","mfoot");
-  right.append(rec.st,rec.big,rec.tries,rec.foot);rec.box.append(left,right);rec.el.append(rec.box);
-  rec.hashes.append($("small","","illustration : les nombres de l'écran défilent pour l'exemple, le vrai compte est à droite"));
+  minfoUI(rec,null);
+  right.append(rec.st,rec.big,rec.tries,rec.foot,rec.mi);rec.box.append(left,right);rec.el.append(rec.box);
+  rec.hashes.append($("small","","illustration : les nombres de l'écran défilent pour l'exemple, le vrai compte est à droite. Température, mode et ventilateurs : valeurs lues sur ton mineur."));
   rec.timer=setInterval(()=>{if(rec.state!=="on"||reduce||document.hidden)return;rec.lines.shift();rec.lines.push(rhash(58));rec.lcd.forEach((t,i)=>{t.textContent=rec.lines[i];});},200);
  }
  rec.state=d.state;rec.box.className="miner "+d.state;rec.st.lastChild.textContent=d.label;
@@ -1712,6 +1789,8 @@ R.miner=(rec,d)=>{
  rec.foot.textContent="";
  if(d.state==="off")rec.foot.append("ckpool n'a encore rien écrit. Vérifie que l'app ckpool est démarrée.");
  else{rec.foot.append(d.workers+(d.workers>1?" mineurs connectés":" mineur connecté"));if(d.lastshare){rec.foot.append(" · dernière part il y a ",ageSpan(d.lastshare));}}
+ if(Date.now()>=(rec.hold||0))rec.inf=d.info||null;
+ fillCard(rec.svg,rec.inf);minfoUI(rec,rec.inf);
 };
 
 /* ---- tableaux */
@@ -2025,6 +2104,12 @@ class H(BaseHTTPRequestHandler):
             self._send(200, page(), "text/html; charset=utf-8")
         else:
             self._send(404, b"not found", "text/plain")
+
+    def do_POST(self):
+        if self.path.split("?", 1)[0] != "/api/miner":
+            return self._send(404, b"not found", "text/plain")
+        code, out = miner_info.handle_post(self.headers, self.rfile)
+        self._send(code, json.dumps(out, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8")
 
     def log_message(self, *a):
         pass
