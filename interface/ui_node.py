@@ -1226,8 +1226,6 @@ h1{font-size:24px;font-weight:800;letter-spacing:-.01em;margin:0}
 .miner{display:grid;grid-template-columns:minmax(240px,340px) 1fr;gap:22px;align-items:center;background:var(--card);border:1px solid var(--edge);border-radius:16px;padding:18px 20px}
 @media(max-width:640px){.miner{grid-template-columns:1fr}}
 .asic{width:100%;height:auto;display:block}
-.asic .gbr{fill:url(#gpu-br);stroke:#46526a;stroke-width:1}
-.asic .gbrd rect{fill:#0b0f17}
 .asic .gcon{fill:#161c29;stroke:#3a465c;stroke-width:1.2}
 .asic .gpins rect{fill:#7b89a6}
 .asic .gshd{fill:#000;opacity:.5}
@@ -1475,10 +1473,9 @@ R.chain=(rec,d)=>{
 };
 
 /* ---- mineur */
-const ASIC=`<svg class="asic" viewBox="0 0 400 204" aria-hidden="true"><defs>
+const ASIC=`<svg class="asic" viewBox="16 0 384 204" aria-hidden="true"><defs>
 <linearGradient id="gpu-sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#53638a"/><stop offset=".1" stop-color="#2e3a55"/><stop offset=".55" stop-color="#18202f"/><stop offset="1" stop-color="#0c1018"/></linearGradient>
 <linearGradient id="gpu-pn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a3550"/><stop offset=".5" stop-color="#171e2e"/><stop offset="1" stop-color="#0f1520"/></linearGradient>
-<linearGradient id="gpu-br" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d7deec"/><stop offset=".5" stop-color="#8d99b0"/><stop offset="1" stop-color="#5d6980"/></linearGradient>
 <linearGradient id="gpu-bl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fa2c8"/><stop offset="1" stop-color="#2a3550"/></linearGradient>
 <linearGradient id="gpu-bu" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0a4aa8"/><stop offset=".5" stop-color="#2f7fff"/><stop offset="1" stop-color="#8cc0ff"/></linearGradient>
 <linearGradient id="gpu-rd" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9c1f17"/><stop offset="1" stop-color="#ff5a4d"/></linearGradient>
@@ -1492,8 +1489,6 @@ const ASIC=`<svg class="asic" viewBox="0 0 400 204" aria-hidden="true"><defs>
 <path id="gpu-blade" d="M0 -13C-7 -22 -5 -37 -15 -49C-7 -54 8 -53 16 -46C13 -34 14 -22 6 -12Z"/>
 </defs>
 <ellipse cx="205" cy="198" rx="176" ry="5" fill="#000" opacity=".45" filter="url(#gpu-gl)"/>
-<rect class="gbr" x="1" y="16" width="16" height="160" rx="2"/>
-<g class="gbrd"><rect x="5" y="26" width="8" height="3"/><rect x="5" y="33" width="8" height="3"/><rect x="5" y="40" width="8" height="3"/><rect x="5" y="47" width="8" height="3"/><rect x="5" y="54" width="8" height="3"/><rect x="4" y="86" width="9" height="16" rx="1"/><rect x="4" y="112" width="9" height="16" rx="1"/><rect x="4" y="138" width="9" height="16" rx="1"/></g>
 <rect class="gcon" x="286" y="4" width="66" height="13" rx="2"/><g class="gpins"><rect x="291" y="7" width="6" height="6"/><rect x="299" y="7" width="6" height="6"/><rect x="307" y="7" width="6" height="6"/><rect x="315" y="7" width="6" height="6"/><rect x="323" y="7" width="6" height="6"/><rect x="331" y="7" width="6" height="6"/><rect x="339" y="7" width="6" height="6"/></g>
 <path class="gshd" d="M25 33L45 15H365L393 41V151L369 189H51L25 163Z"/>
 <path class="gsh" d="M24 32L44 14H364L392 40V150L368 188H50L24 162Z"/>
