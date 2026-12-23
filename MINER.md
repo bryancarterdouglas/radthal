@@ -95,6 +95,13 @@ Dans l'interface web de ton mineur, renseigne un serveur (pool) :
 
 Quand le mineur trouve un bloc, `docker logs ckpool` affiche `BLOCK ACCEPTED`.
 
+**Voir la température, le mode et les ventilateurs (facultatif).** Dans la section « Mon mineur » de l'interface, tape une fois
+l'adresse de ton mineur sur ton réseau maison (par exemple `192.168.1.50`). La carte affiche alors sa température, son mode
+(bas, moyen, haut) et la vitesse de ses ventilateurs. La marque est reconnue toute seule : **Avalon** (testé sur une Nano 3S),
+**Antminer** et **Bitaxe** (écrits d'après la documentation publique de leur API, pas encore testés sur un vrai mineur ; ils
+affichent la fréquence à la place du mode). La page ne fait que lire : elle ne change jamais un réglage du mineur, n'accepte que
+des adresses de ton réseau maison (`192.168.x.x`, `10.x.x.x`, `172.16.x.x` à `172.31.x.x`) et ne garde l'adresse que sur ta machine.
+
 ## À savoir
 
 - **La ligne `maxtipage=315360000` est indispensable pour un mineur.** Bitcoin Core se croit « en synchronisation initiale » dès

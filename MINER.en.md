@@ -94,6 +94,13 @@ In your miner's web interface, set up a server (pool):
 
 When the miner finds a block, `docker logs ckpool` prints `BLOCK ACCEPTED`.
 
+**Seeing temperature, mode and fans (optional).** In the "Mon mineur" section of the interface, type your miner's address on your
+home network once (for example `192.168.1.50`). The card then shows its temperature, its mode (low, mid, high) and its fan speed.
+The brand is recognised automatically: **Avalon** (tested on a Nano 3S), **Antminer** and **Bitaxe** (written from the public
+documentation of their APIs, not yet tested on a real miner; they show the frequency instead of the mode). The page only reads: it never
+changes a setting on the miner, only accepts addresses from your home network (`192.168.x.x`, `10.x.x.x`, `172.16.x.x` to
+`172.31.x.x`) and keeps the address on your machine only.
+
 ## Good to know
 
 - **The `maxtipage=315360000` line is essential for a miner.** Bitcoin Core considers itself in "initial sync" as soon as its latest
