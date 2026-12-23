@@ -105,9 +105,9 @@ When the miner finds a block, `docker logs ckpool` prints `BLOCK ACCEPTED`.
   without it, a brand-new node would never consider itself "syncing" while it downloads the chain. With it, the node stays in sync mode
   until it has caught up to that cumulative-work level (value taken on 25 October 2026 from a block about 1,000 blocks below the tip),
   then `maxtipage` takes over. Never set a value higher than your chain's: the node would stay in "syncing" forever.
-- **Before block 25,000: rebuild the `ckpool` image and update the node** (`docker build -t radthal .` and
+- **Block 25,000 has passed: if you have not yet, rebuild the `ckpool` image and update the node** (`docker build -t radthal .` and
   `docker build -t ckpool -f mining/Dockerfile.ckpool mining`, then recreate both containers with the commands above). Without this,
-  your blocks would be rejected by up-to-date nodes from block 25,000 on.
+  your blocks are rejected by up-to-date nodes.
 - After a long stop, the difficulty does not change right away: it only readjusts at the next 2016-block step, and will then drop a
   little, since the period will have looked slow.
 - The difficulty adjusts every 2016 blocks, like Bitcoin: a small miner can wait a long time before finding a block while the

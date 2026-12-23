@@ -65,7 +65,7 @@ share is taken out of the reward, nothing is added.
 - **It is public and verifiable.** The rule is in `radthal.patch` (functions `GetDevFeeAmount` and `GetDevFeeScript`): from block
   25,000 on, a block whose first transaction (the "coinbase") does not pay this share is rejected by up-to-date nodes (error
   `bad-cb-devfee`). Every affected block therefore contains an output to the creator's address, visible in the block explorer.
-- **Update your node before block 25,000** (`git pull && sudo docker compose up -d --build`, or the recipe in [MINER.en.md](MINER.en.md)).
+- **Block 25,000 has passed: the rule is active. Update your node if you have not yet** (`git pull && sudo docker compose up -d --build`, or the recipe in [MINER.en.md](MINER.en.md)).
   A node that is not up to date also accepts blocks without this share, which up-to-date nodes reject: it would end up on a
   different chain from the rest of the network.
 - **If you mine with this repository's `ckpool`**, it pays the share by itself (it takes 2% of the total, fees included): just
@@ -392,8 +392,8 @@ sudo docker compose up -d           # restart
 git pull && sudo docker compose up -d --build     # update from the repository
 ```
 
-**Update before block 25,000**: the [developer share](#the-developer-share-2) then becomes a network rule, and a node that is not up
-to date splits off from the others.
+**Update if you have not yet**: since block 25,000 (passed), the [developer share](#the-developer-share-2) is a network rule, and a node
+that is not up to date splits off from the others.
 
 Your data (chain and wallet) is in the Docker volume `radthal_radthal-data` and survives updates.
 

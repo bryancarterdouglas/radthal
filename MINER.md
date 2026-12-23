@@ -107,9 +107,9 @@ Quand le mineur trouve un bloc, `docker logs ckpool` affiche `BLOCK ACCEPTED`.
   qu'il télécharge la chaîne. Avec elle, il reste en synchronisation jusqu'à avoir rattrapé ce niveau de travail cumulé (valeur relevée
   le 25 octobre 2026 sur un bloc d'environ 1 000 blocs sous la tête), puis `maxtipage` prend le relais. Ne mets jamais une valeur plus grande
   que celle de ta chaîne : le nœud resterait « en synchronisation » pour toujours.
-- **Avant le bloc 25 000 : reconstruis l'image `ckpool` et mets le nœud à jour** (`docker build -t radthal .` et
+- **Le bloc 25 000 est passé : si ce n'est pas déjà fait, reconstruis l'image `ckpool` et mets le nœud à jour** (`docker build -t radthal .` et
   `docker build -t ckpool -f mining/Dockerfile.ckpool mining`, puis recrée les deux conteneurs avec les commandes ci-dessus).
-  Sans cela, tes blocs seraient refusés par les nœuds à jour à partir du bloc 25 000.
+  Sans cela, tes blocs sont refusés par les nœuds à jour.
 - Après un long arrêt, la difficulté ne change pas tout de suite : elle ne se réajuste qu'au prochain palier de 2016 blocs, et
   baissera alors un peu, puisque la période aura paru lente.
 - La difficulté s'ajuste tous les 2016 blocs, comme Bitcoin : un petit mineur peut attendre longtemps avant de trouver un bloc

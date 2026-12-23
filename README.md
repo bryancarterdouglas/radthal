@@ -65,7 +65,7 @@ la part est prélevée sur la récompense, rien n'est ajouté.
 - **C'est public et vérifiable.** La règle est dans `radthal.patch` (fonctions `GetDevFeeAmount` et `GetDevFeeScript`) : à partir du
   bloc 25 000, un bloc dont la première transaction (la « coinbase ») ne verse pas cette part est refusé par les nœuds à jour
   (erreur `bad-cb-devfee`). Chaque bloc concerné contient donc une sortie vers l'adresse du créateur, visible dans l'explorateur de blocs.
-- **Mets ton nœud à jour avant le bloc 25 000** (`git pull && sudo docker compose up -d --build`, ou la recette de [MINER.md](MINER.md)).
+- **Le bloc 25 000 est passé : la règle est active. Mets ton nœud à jour si ce n'est pas déjà fait** (`git pull && sudo docker compose up -d --build`, ou la recette de [MINER.md](MINER.md)).
   Un nœud qui n'est pas à jour accepte aussi des blocs sans cette part, que les nœuds à jour refusent : il se retrouverait sur une
   autre chaîne que le reste du réseau.
 - **Si tu mines avec le `ckpool` de ce dépôt**, il verse la part tout seul (il prélève 2 % du total, frais compris) : il suffit de
@@ -399,7 +399,7 @@ sudo docker compose up -d           # redémarrage
 git pull && sudo docker compose up -d --build     # mise à jour du dépôt
 ```
 
-**Mets à jour avant le bloc 25 000** : la [part du développeur](#la-part-du-développeur-2-) devient alors une règle du réseau, et un nœud qui n'est pas à jour se sépare des autres.
+**Mets à jour si ce n'est pas déjà fait** : depuis le bloc 25 000 (passé), la [part du développeur](#la-part-du-développeur-2-) est une règle du réseau, et un nœud qui n'est pas à jour se sépare des autres.
 
 Tes données (chaîne et portefeuille) sont dans le volume Docker `radthal_radthal-data` et survivent aux mises à jour.
 
@@ -438,7 +438,7 @@ Tes données (chaîne et portefeuille) sont dans le volume Docker `radthal_radth
 Radthal is an experimental fork of **Bitcoin Core v31.1** with Bitcoin's rules (SHA-256, 2016-block difficulty retarget,
 10-minute target, 210,000-block halving) on its own chain, with one open difference: from block 25,000 on, 2% of every block reward
 goes to the creator's address, written in the code (`GetDevFeeScript` in `radthal.patch`; a consensus rule, announced in advance; see the French
-section "La part du développeur"; update your node before block 25,000). This repository builds a full node with Docker:
+section "La part du développeur"; block 25,000 has passed, so update your node if you have not yet). This repository builds a full node with Docker:
 `cp env.example .env`, set `SEED_NODE` to a running node, then `sudo docker compose up -d --build`.
 On Bitcoin, a home miner has practically no chance of finding a block solo; on this tiny new chain a single home miner still matters
 (for as long as few people mine), which makes it a hands-on learning playground, not an investment.
