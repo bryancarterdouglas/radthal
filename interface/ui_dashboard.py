@@ -228,7 +228,7 @@ def _slim(t):
 
 def _top_addr(cb):
     """Adresse qui touche la plus grosse sortie de la coinbase : c'est la part du MINEUR (98 % ou 100 %).
-    Apres le bloc 25 000, une petite part (2 %) va au createur : elle ne fait pas de lui le mineur du bloc."""
+    Une petite part (2 %) va au createur (regle du reseau depuis le bloc 25 000) : elle ne fait pas de lui le mineur du bloc."""
     best_v, best_a = None, None
     for o in cb.get("vout", []):
         a = (o.get("scriptPubKey") or {}).get("address")
@@ -566,12 +566,10 @@ def miner_section(st, workers, nethash):
 # ---------------------------------------------------------------- surveillance des forks
 
 FORK_WINDOW = 144     # on ne regarde que les branches des 144 derniers blocs (environ une journee)
-REF_DEPTH = 1000      # le bloc de reference conseille est environ 1 000 blocs sous la tete
 AHEAD_DELAY = 30      # une annonce de chaine plus longue ne compte qu'apres 30 s (sinon on voit un faux clignotement a chaque nouveau bloc)
 FORK_EVERY = int(os.environ.get("FORK_EVERY", "3600"))   # getchaintips renvoie TOUTES les branches que le noeud a connues (sur ta chaine :
 FORK_MIN = int(os.environ.get("FORK_MIN", "1800"))       # plus de 470 000) : on l'appelle rarement, en arriere-plan, et on lit la reponse en flux.
 _FK = {"sec": None, "busy": False, "last": 0.0, "key": None, "ok_t": 0.0, "fail": 0, "dur": None, "n": None, "ahead_since": None, "t0": None}
-_FK_LOCK = threading.Lock()     # protege les valeurs conseillees (advice_cached)
 _FKT_LOCK = threading.Lock()    # protege l'etat de l'analyse des forks (jamais tenu pendant un appel au noeud)
 
 
@@ -766,38 +764,19 @@ def fork_cached(info):
     return sec
 
 
-_AV = {"t": 0.0, "ref": None, "sec": None}
+# Point de controle fixe dans le noeud (radthal.patch : RADTHAL_CHECKPOINT_HEIGHT / RADTHAL_CHECKPOINT_HASH).
+# Ces deux valeurs doivent rester identiques a celles du patch : interface/test_checkpoint.py le verifie.
+CHECKPOINT_HEIGHT = 27500
+CHECKPOINT_HASH = "00000000000006ebe8f5f729783cee9749c1f06cb284725509e8494a9e944749"
 
 
-def advice_cached(info):
-    """Les valeurs ne changent que tous les 100 blocs : on ne recalcule que si le bloc de reference change (ou toutes les 5 min)."""
-    h = info.get("blocks") or 0
-    ref = (h - REF_DEPTH) // 100 * 100
-    with _FK_LOCK:
-        if _AV["sec"] is None or _AV["ref"] != ref or time.time() - _AV["t"] > 300:
-            _AV["sec"], _AV["t"], _AV["ref"] = advice_section(info), time.time(), ref
-        return _AV["sec"]
-
-
-def advice_section(info):
-    """Valeurs conseillees pour la PROCHAINE version du noeud (a recopier dans chainparams.cpp) : un bloc de reference
-    environ 1 000 blocs sous la tete (arrondi aux 100 blocs). Bitcoin Core n'a plus de checkpoints : ces deux valeurs ne
-    protegent que les nouveaux noeuds pendant leur synchronisation, pas une chaine deja etablie."""
-    h = info.get("blocks")
-    if not h or h < REF_DEPTH + 100:
-        return None
-    ref = (h - REF_DEPTH) // 100 * 100
-    bh = rpc("getblockhash", [ref])
-    hd = rpc("getblockheader", [bh]) if bh else None
-    if not hd or not hd.get("chainwork"):
-        return None
-    return {"id": "advice", "type": "advice", "title": "Pour la prochaine version du nœud (conseillé)", "items": [
-        {"label": "Bloc de référence", "value": "%s (%s blocs sous la tête)" % (fr_int(ref), fr_int(h - ref)), "copy": False},
-        {"label": "defaultAssumeValid", "value": bh, "copy": True},
-        {"label": "nMinimumChainWork", "value": hd["chainwork"], "copy": True}],
-        "warn": "À recopier dans chainparams.cpp seulement lors d'une nouvelle version du nœud. Ces deux valeurs aident les nouveaux nœuds "
-                "à ne pas se laisser tromper pendant leur synchronisation ; elles n'empêchent pas la réécriture d'une chaîne déjà établie "
-                "(Bitcoin Core n'a plus de points de contrôle)."}
+def checkpoint_section():
+    """Simple information : le point de controle de la version du noeud. Aucun calcul, aucun appel au noeud."""
+    return {"id": "checkpoint", "type": "advice", "title": "Point de contrôle du réseau", "items": [
+        {"label": "Bloc", "value": fr_int(CHECKPOINT_HEIGHT), "copy": False},
+        {"label": "Hash du bloc", "value": CHECKPOINT_HASH, "copy": True}],
+        "warn": "Ce bloc est fixé dans le nœud : une chaîne concurrente qui ne passe pas par lui est refusée, même si elle est plus puissante. "
+                "Cela protège l'historique d'avant ce bloc, pas les derniers blocs, et repose sur la confiance dans le créateur du projet."}
 
 
 # ---------------------------------------------------------------- explorateur de blocs (version simple de mempool.space)
@@ -1125,9 +1104,7 @@ def view_dashboard():
     ]
     secs.append(cards("stats", items))
     secs.append(miner_section(st, workers, nh))
-    adv = advice_cached(info)
-    if adv:
-        secs.append(adv)
+    secs.append(checkpoint_section())
     return secs, info
 
 

@@ -181,7 +181,7 @@ def _slim(t):
 
 def _top_addr(cb):
     """Adresse qui touche la plus grosse sortie de la coinbase : c'est la part du MINEUR (98 % ou 100 %).
-    Apres le bloc 25 000, une petite part (2 %) va au createur : elle ne fait pas de lui le mineur du bloc."""
+    Une petite part (2 %) va au createur (regle du reseau depuis le bloc 25 000) : elle ne fait pas de lui le mineur du bloc."""
     best_v, best_a = None, None
     for o in cb.get("vout", []):
         a = (o.get("scriptPubKey") or {}).get("address")
