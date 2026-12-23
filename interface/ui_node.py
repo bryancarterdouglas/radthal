@@ -1226,25 +1226,38 @@ h1{font-size:24px;font-weight:800;letter-spacing:-.01em;margin:0}
 .miner{display:grid;grid-template-columns:minmax(240px,340px) 1fr;gap:22px;align-items:center;background:var(--card);border:1px solid var(--edge);border-radius:16px;padding:18px 20px}
 @media(max-width:640px){.miner{grid-template-columns:1fr}}
 .asic{width:100%;height:auto;display:block}
-.asic .gpcb{fill:#0d3a2e;stroke:#08261e;stroke-width:1}
-.asic .gfing{stroke:#d9b45a;stroke-width:10;stroke-dasharray:3 2}
 .asic .gbr{fill:url(#gpu-br);stroke:#46526a;stroke-width:1}
 .asic .gbrd rect{fill:#0b0f17}
 .asic .gcon{fill:#161c29;stroke:#3a465c;stroke-width:1.2}
 .asic .gpins rect{fill:#7b89a6}
-.asic .gsh{fill:url(#gpu-sh);stroke:#5a6683;stroke-width:1.5}
-.asic .gsh2{fill:none;stroke:#fff;stroke-opacity:.14;stroke-width:1}
-.asic .strip{fill:#4c9bff}
+.asic .gshd{fill:#000;opacity:.5}
+.asic .gsh{fill:url(#gpu-sh);stroke:#6f7fa3;stroke-width:1.5;stroke-linejoin:round}
+.asic .gsh2{fill:none;stroke:#fff;stroke-opacity:.22;stroke-width:1}
+.asic .gpn{fill:url(#gpu-pn);stroke:#080b12;stroke-width:1.4;stroke-linejoin:round}
+.asic .gpn2{fill:none;stroke:#fff;stroke-opacity:.13;stroke-width:1}
+.asic .strip{fill:url(#gpu-bu)}
 .asic .glowb{fill:#2f7fff;opacity:.55}
+.asic .gwell{fill:#05080e;stroke:#000;stroke-width:2.5}
+.asic .grim{fill:none;stroke:#3d8bff;stroke-width:1.6}
+.asic .glowc{stroke-width:3;opacity:.8}
 .asic .gfr{fill:#070b13;stroke:#06090f;stroke-width:3}
-.asic .gfi{fill:url(#gpu-in);stroke:#566280;stroke-width:1.4}
+.asic .gfi{fill:url(#gpu-in);stroke:#6a7ca4;stroke-width:1.4}
 .asic .gbl{fill:url(#gpu-bl);stroke:#0a0f19;stroke-width:.7}
 .asic .mblur{fill:url(#gpu-mb);opacity:0}
-.asic .ghub{fill:#121826;stroke:#6a7897;stroke-width:1.5}
+.asic .ghub{fill:#121826;stroke:#7a8bb0;stroke-width:1.5}
+.asic .gredr{fill:none;stroke:#EF4135;stroke-width:1.6}
 .asic .ghub2{fill:#1d2638;stroke:#2f3a52;stroke-width:1}
-.asic .gscr{fill:#8d99b0}
-.asic .gbring{fill:#02122a;stroke:#aab5c9;stroke-width:2.2}
+.asic .gscr{fill:#aab5c9}
+.asic .gred{fill:#EF4135;stroke:#3a0b08;stroke-width:.8}
+.asic .gslat.gsr{fill:url(#gpu-rd)}
+.asic .gslat.gsb{fill:url(#gpu-bu)}
+.asic .gwedge{fill:url(#gpu-bu);stroke:#06214a;stroke-width:1}
+.asic .gwedge2{fill:url(#gpu-rd);stroke:#3a0b08;stroke-width:1}
+.asic .gbring{fill:#02122a;stroke:#b6c1d6;stroke-width:2.2}
 .asic .gname{fill:#8F9195;font:700 9px Inter,system-ui,sans-serif;letter-spacing:.32em}
+.asic .glcdb{fill:url(#gpu-lcdb);stroke:#05080e;stroke-width:1.2}
+.asic .glcd0{fill:#040913}
+.asic .glcd{fill:#7dbbff;font:600 6.6px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.02em;white-space:pre}
 .asic .ledr{fill:var(--mu);opacity:.25}
 .asic .led{fill:var(--mu)}
 .miner.on .led{fill:var(--good);animation:blink 1.6s infinite}
@@ -1254,15 +1267,17 @@ h1{font-size:24px;font-weight:800;letter-spacing:-.01em;margin:0}
 .miner.on .mblur{opacity:1}
 .miner.idle .gstrip,.miner.off .gstrip{opacity:.22}
 .miner.idle .gbd,.miner.off .gbd{opacity:0}
+.miner.idle .grim,.miner.idle .gsl{opacity:.3}.miner.off .grim,.miner.off .gsl{opacity:.1}
+.miner.idle .glcdg{opacity:.4}.miner.off .glcdg{opacity:.12}
 .miner.off .gbring{stroke:#5a6683}
-.miner.on .glowb{animation:glow 2.4s ease-in-out infinite}
+.miner.on .glowb,.miner.on .glowc{animation:glow 2.4s ease-in-out infinite}
 .fan{transform-box:fill-box;transform-origin:center;animation:spin .9s linear infinite;animation-play-state:paused}
 .miner.on .fan{animation-play-state:running}
 .miner.on .fan.f2{animation-duration:1s}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes blink{50%{opacity:.35}}
 @keyframes glow{50%{opacity:.9}}
-.hashes{font:11px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#6c7a93;text-align:center;margin-top:8px;overflow:hidden;height:5em;word-break:break-all}
+.hashes{font:11px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#6c7a93;text-align:center;margin-top:8px}
 .hashes small{display:block;font:11px Inter,system-ui,sans-serif;color:var(--mu);opacity:.8;margin-top:2px}
 .mstate{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700}
 .mstate i{width:9px;height:9px;border-radius:50%;background:var(--mu)}
@@ -1460,49 +1475,66 @@ R.chain=(rec,d)=>{
 };
 
 /* ---- mineur */
-const ASIC=`<svg class="asic" viewBox="0 0 400 196" aria-hidden="true"><defs>
-<linearGradient id="gpu-sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#46526a"/><stop offset=".12" stop-color="#2b3445"/><stop offset=".6" stop-color="#1b2332"/><stop offset="1" stop-color="#111722"/></linearGradient>
-<linearGradient id="gpu-br" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#cfd6e4"/><stop offset=".5" stop-color="#8d99b0"/><stop offset="1" stop-color="#5d6980"/></linearGradient>
-<linearGradient id="gpu-bl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7b89a6"/><stop offset="1" stop-color="#2c364b"/></linearGradient>
+const ASIC=`<svg class="asic" viewBox="0 0 400 204" aria-hidden="true"><defs>
+<linearGradient id="gpu-sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#53638a"/><stop offset=".1" stop-color="#2e3a55"/><stop offset=".55" stop-color="#18202f"/><stop offset="1" stop-color="#0c1018"/></linearGradient>
+<linearGradient id="gpu-pn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a3550"/><stop offset=".5" stop-color="#171e2e"/><stop offset="1" stop-color="#0f1520"/></linearGradient>
+<linearGradient id="gpu-br" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d7deec"/><stop offset=".5" stop-color="#8d99b0"/><stop offset="1" stop-color="#5d6980"/></linearGradient>
+<linearGradient id="gpu-bl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fa2c8"/><stop offset="1" stop-color="#2a3550"/></linearGradient>
+<linearGradient id="gpu-bu" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0a4aa8"/><stop offset=".5" stop-color="#2f7fff"/><stop offset="1" stop-color="#8cc0ff"/></linearGradient>
+<linearGradient id="gpu-rd" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9c1f17"/><stop offset="1" stop-color="#ff5a4d"/></linearGradient>
+<linearGradient id="gpu-lcdb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7b89a8"/><stop offset=".5" stop-color="#2a3550"/><stop offset="1" stop-color="#121826"/></linearGradient>
 <radialGradient id="gpu-mb" cx="50%" cy="50%" r="50%"><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".16"/></radialGradient>
 <radialGradient id="gpu-in" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#0a0f1a"/><stop offset="1" stop-color="#04070d"/></radialGradient>
-<filter id="gpu-gl" x="-30%" y="-300%" width="160%" height="700%"><feGaussianBlur stdDeviation="4"/></filter>
+<pattern id="gpu-scan" width="4" height="2.2" patternUnits="userSpaceOnUse"><rect width="4" height="1" fill="#000" opacity=".28"/></pattern>
+<clipPath id="gpu-lcdc"><rect x="76" y="156" width="248" height="21" rx="3"/></clipPath>
+<filter id="gpu-gl" x="-30%" y="-300%" width="160%" height="700%"><feGaussianBlur stdDeviation="3.5"/></filter>
 <filter id="gpu-gl2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7"/></filter>
 <path id="gpu-blade" d="M0 -13C-7 -22 -5 -37 -15 -49C-7 -54 8 -53 16 -46C13 -34 14 -22 6 -12Z"/>
 </defs>
-<ellipse cx="205" cy="190" rx="172" ry="5" fill="#000" opacity=".4" filter="url(#gpu-gl)"/>
-<rect class="gpcb" x="22" y="148" width="360" height="26" rx="3"/>
-<line class="gfing" x1="72" y1="180" x2="195" y2="180"/><line class="gfing" x1="206" y1="180" x2="264" y2="180"/>
-<rect class="gbr" x="1" y="14" width="15" height="152" rx="2"/>
-<g class="gbrd"><rect x="4.5" y="24" width="8" height="3"/><rect x="4.5" y="31" width="8" height="3"/><rect x="4.5" y="38" width="8" height="3"/><rect x="4.5" y="45" width="8" height="3"/><rect x="4.5" y="52" width="8" height="3"/><rect x="4" y="82" width="9" height="15" rx="1"/><rect x="4" y="106" width="9" height="15" rx="1"/><rect x="4" y="130" width="9" height="15" rx="1"/></g>
-<rect class="gcon" x="286" y="5" width="66" height="12" rx="2"/><g class="gpins"><rect x="291" y="8" width="6" height="6"/><rect x="299" y="8" width="6" height="6"/><rect x="307" y="8" width="6" height="6"/><rect x="315" y="8" width="6" height="6"/><rect x="323" y="8" width="6" height="6"/><rect x="331" y="8" width="6" height="6"/><rect x="339" y="8" width="6" height="6"/></g>
-<path class="gsh" d="M22 24Q22 14 33 14H381Q392 14 392 25V138L376 156H33Q22 156 22 146Z"/>
-<path class="gsh2" d="M30 20H376"/><path d="M24 20H150L86 154H34Q24 154 24 144Z" fill="#fff" opacity=".035"/>
-<g class="gstrip"><rect class="glowb" x="44" y="19" width="312" height="3" rx="1.5" filter="url(#gpu-gl)"/><rect class="strip" x="44" y="19" width="312" height="3" rx="1.5"/></g>
-<g><circle class="gfr" cx="110" cy="88" r="58"/><circle class="gfi" cx="110" cy="88" r="54"/>
+<ellipse cx="205" cy="198" rx="176" ry="5" fill="#000" opacity=".45" filter="url(#gpu-gl)"/>
+<rect class="gbr" x="1" y="16" width="16" height="160" rx="2"/>
+<g class="gbrd"><rect x="5" y="26" width="8" height="3"/><rect x="5" y="33" width="8" height="3"/><rect x="5" y="40" width="8" height="3"/><rect x="5" y="47" width="8" height="3"/><rect x="5" y="54" width="8" height="3"/><rect x="4" y="86" width="9" height="16" rx="1"/><rect x="4" y="112" width="9" height="16" rx="1"/><rect x="4" y="138" width="9" height="16" rx="1"/></g>
+<rect class="gcon" x="286" y="4" width="66" height="13" rx="2"/><g class="gpins"><rect x="291" y="7" width="6" height="6"/><rect x="299" y="7" width="6" height="6"/><rect x="307" y="7" width="6" height="6"/><rect x="315" y="7" width="6" height="6"/><rect x="323" y="7" width="6" height="6"/><rect x="331" y="7" width="6" height="6"/><rect x="339" y="7" width="6" height="6"/></g>
+<path class="gshd" d="M25 33L45 15H365L393 41V151L369 189H51L25 163Z"/>
+<path class="gsh" d="M24 32L44 14H364L392 40V150L368 188H50L24 162Z"/>
+<path class="gsh2" d="M26 31L45 15.5H363"/>
+<path class="gpn" d="M34 38L48 23H360L382 45V148L362 178H54L34 158Z"/>
+<path class="gpn2" d="M35.5 37.5L48.6 24.5H359.4"/>
+<g class="gstrip"><rect class="glowb" x="64" y="17.5" width="272" height="3" rx="1.5" filter="url(#gpu-gl)"/><rect class="strip" x="64" y="17.5" width="272" height="3" rx="1.5"/></g>
+<g class="gsl gslr"><path class="gslat gsr" d="M366 62L380 71V75.5L366 66.5Z"/><path class="gslat gsr" d="M366 78L380 87V91.5L366 82.5Z"/><path class="gslat gsr" d="M366 94L380 103V107.5L366 98.5Z"/><path class="gslat gsr" d="M366 110L380 119V123.5L366 114.5Z"/></g>
+<g class="gsl gslb"><path class="gslat gsb" d="M29 71L43 62V66.5L29 75.5Z"/><path class="gslat gsb" d="M29 85L43 76V80.5L29 89.5Z"/><path class="gslat gsb" d="M29 99L43 90V94.5L29 103.5Z"/><path class="gslat gsb" d="M29 113L43 104V108.5L29 117.5Z"/><path class="gslat gsb" d="M29 127L43 118V122.5L29 131.5Z"/></g>
+<path class="gwedge" d="M180 24H230L219 42H191Z"/><path class="gwedge2" d="M192 46H218L212 54H198Z"/>
+<g><circle class="gwell" cx="110" cy="88" r="63"/><circle class="grim glowc" cx="110" cy="88" r="61" filter="url(#gpu-gl)"/><circle class="grim" cx="110" cy="88" r="61"/>
+<circle class="gfr" cx="110" cy="88" r="58"/><circle class="gfi" cx="110" cy="88" r="54"/>
 <g class="fan f1"><g transform="translate(110 88)"><circle r="57" fill="none"/><use class="gbl" href="#gpu-blade" transform="rotate(0)"/><use class="gbl" href="#gpu-blade" transform="rotate(40)"/><use class="gbl" href="#gpu-blade" transform="rotate(80)"/><use class="gbl" href="#gpu-blade" transform="rotate(120)"/><use class="gbl" href="#gpu-blade" transform="rotate(160)"/><use class="gbl" href="#gpu-blade" transform="rotate(200)"/><use class="gbl" href="#gpu-blade" transform="rotate(240)"/><use class="gbl" href="#gpu-blade" transform="rotate(280)"/><use class="gbl" href="#gpu-blade" transform="rotate(320)"/><circle class="mblur" r="51"/></g></g>
-<circle class="ghub" cx="110" cy="88" r="13"/><circle class="ghub2" cx="110" cy="88" r="9"/><circle class="gscr" cx="110" cy="88" r="3"/></g><g><circle class="gfr" cx="300" cy="88" r="58"/><circle class="gfi" cx="300" cy="88" r="54"/>
+<circle class="ghub" cx="110" cy="88" r="13"/><circle class="gredr" cx="110" cy="88" r="10"/><circle class="ghub2" cx="110" cy="88" r="7"/><circle class="gscr" cx="110" cy="88" r="2.6"/><circle class="gred" cx="64" cy="42" r="2.3"/><circle class="gred" cx="156" cy="42" r="2.3"/><circle class="gred" cx="64" cy="134" r="2.3"/><circle class="gred" cx="156" cy="134" r="2.3"/></g><g><circle class="gwell" cx="300" cy="88" r="63"/><circle class="grim glowc" cx="300" cy="88" r="61" filter="url(#gpu-gl)"/><circle class="grim" cx="300" cy="88" r="61"/>
+<circle class="gfr" cx="300" cy="88" r="58"/><circle class="gfi" cx="300" cy="88" r="54"/>
 <g class="fan f2"><g transform="translate(300 88)"><circle r="57" fill="none"/><use class="gbl" href="#gpu-blade" transform="rotate(0)"/><use class="gbl" href="#gpu-blade" transform="rotate(40)"/><use class="gbl" href="#gpu-blade" transform="rotate(80)"/><use class="gbl" href="#gpu-blade" transform="rotate(120)"/><use class="gbl" href="#gpu-blade" transform="rotate(160)"/><use class="gbl" href="#gpu-blade" transform="rotate(200)"/><use class="gbl" href="#gpu-blade" transform="rotate(240)"/><use class="gbl" href="#gpu-blade" transform="rotate(280)"/><use class="gbl" href="#gpu-blade" transform="rotate(320)"/><circle class="mblur" r="51"/></g></g>
-<circle class="ghub" cx="300" cy="88" r="13"/><circle class="ghub2" cx="300" cy="88" r="9"/><circle class="gscr" cx="300" cy="88" r="3"/></g>
+<circle class="ghub" cx="300" cy="88" r="13"/><circle class="gredr" cx="300" cy="88" r="10"/><circle class="ghub2" cx="300" cy="88" r="7"/><circle class="gscr" cx="300" cy="88" r="2.6"/><circle class="gred" cx="254" cy="42" r="2.3"/><circle class="gred" cx="346" cy="42" r="2.3"/><circle class="gred" cx="254" cy="134" r="2.3"/><circle class="gred" cx="346" cy="134" r="2.3"/></g>
 <circle class="glowb gbd" cx="205" cy="88" r="36" filter="url(#gpu-gl2)"/>
 <circle class="gbring" cx="205" cy="88" r="32"/>
 <g transform="translate(205 88) scale(0.245) translate(-128 -128)"><defs><linearGradient id="gpu-rimk" x1="0.1" y1="0" x2="0.9" y2="1"><stop offset="0" stop-color="#0055A4"/><stop offset="0.3" stop-color="#0055A4"/><stop offset="0.65" stop-color="#0055A4"/><stop offset="1" stop-color="#0055A4"/></linearGradient><radialGradient id="gpu-facek" cx="50%" cy="42%" r="70%"><stop offset="0" stop-color="#050b17"/><stop offset="0.55" stop-color="#050b17"/><stop offset="1" stop-color="#050b17"/></radialGradient><linearGradient id="gpu-lgk" gradientUnits="userSpaceOnUse" x1="0" y1="62" x2="0" y2="194"><stop offset="0" stop-color="#0055A4"/><stop offset="0.35" stop-color="#0055A4"/><stop offset="0.7" stop-color="#0055A4"/><stop offset="1" stop-color="#0055A4"/></linearGradient><radialGradient id="gpu-shinek" cx="30%" cy="22%" r="55%"><stop offset="0" stop-color="#fff" stop-opacity="0.28"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><filter id="gpu-shk" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.2"/></filter><clipPath id="gpu-clipk"><circle cx="128" cy="128" r="106"/></clipPath><path id="gpu-R" d="M75 77.13 88.2 78.3C88.49 93.4 88.49 108.5 88.49 123.75V130.2C88.49 145.45 88.49 160.55 88.2 175.36L75 176.67V181.66H126.9V176.67L113.41 175.36C112.97 160.4 112.97 145.3 112.97 129.91H120.01C131.3 129.91 134.82 135.77 136.87 147.79L141.12 168.02C142.59 179.9 150.07 183.86 163.55 183.86C170.88 183.86 174.99 183.13 181 181.66V176.67L167.95 175.8L163.41 151.75C160.91 137.24 155.64 129.03 136.43 126.53C159.59 123.02 167.66 111.73 167.66 99.7C167.66 82.26 153.58 72.14 127.93 72.14H75ZM113.41 77.71H121.62C136.43 77.71 144.2 85.63 144.2 100.14C144.2 113.49 137.9 124.48 121.48 124.48H112.97C112.97 107.62 112.97 92.52 113.41 77.71Z"/></defs><circle cx="128" cy="128" r="124" fill="url(#gpu-rimk)"/><circle cx="128" cy="128" r="108.2" fill="#02122a"/><circle cx="128" cy="128" r="106" fill="url(#gpu-facek)"/><circle cx="128" cy="34" r="3.7" fill="#8F9195"/><circle cx="140.27" cy="34.8" r="3.7" fill="#8F9195"/><circle cx="152.33" cy="37.2" r="3.7" fill="#8F9195"/><circle cx="163.97" cy="41.16" r="3.7" fill="#8F9195"/><circle cx="175" cy="46.59" r="7.4" fill="#02122a" stroke="#EF4135" stroke-width="3.2"/><circle cx="175" cy="46.59" r="2.4" fill="#EF4135"/><circle cx="185.22" cy="53.42" r="3.7" fill="#8F9195"/><circle cx="194.47" cy="61.53" r="3.7" fill="#8F9195"/><circle cx="202.58" cy="70.78" r="3.7" fill="#8F9195"/><circle cx="209.41" cy="81" r="3.7" fill="#8F9195"/><circle cx="214.84" cy="92.03" r="3.7" fill="#8F9195"/><circle cx="218.8" cy="103.67" r="3.7" fill="#8F9195"/><circle cx="221.2" cy="115.73" r="3.7" fill="#8F9195"/><circle cx="222" cy="128" r="7.4" fill="#02122a" stroke="#EF4135" stroke-width="3.2"/><circle cx="222" cy="128" r="2.4" fill="#EF4135"/><circle cx="221.2" cy="140.27" r="3.7" fill="#8F9195"/><circle cx="218.8" cy="152.33" r="3.7" fill="#8F9195"/><circle cx="214.84" cy="163.97" r="3.7" fill="#8F9195"/><circle cx="209.41" cy="175" r="3.7" fill="#8F9195"/><circle cx="202.58" cy="185.22" r="3.7" fill="#8F9195"/><circle cx="194.47" cy="194.47" r="3.7" fill="#8F9195"/><circle cx="185.22" cy="202.58" r="3.7" fill="#8F9195"/><circle cx="175" cy="209.41" r="7.4" fill="#02122a" stroke="#EF4135" stroke-width="3.2"/><circle cx="175" cy="209.41" r="2.4" fill="#EF4135"/><circle cx="163.97" cy="214.84" r="3.7" fill="#8F9195"/><circle cx="152.33" cy="218.8" r="3.7" fill="#8F9195"/><circle cx="140.27" cy="221.2" r="3.7" fill="#8F9195"/><circle cx="128" cy="222" r="3.7" fill="#8F9195"/><circle cx="115.73" cy="221.2" r="3.7" fill="#8F9195"/><circle cx="103.67" cy="218.8" r="3.7" fill="#8F9195"/><circle cx="92.03" cy="214.84" r="3.7" fill="#8F9195"/><circle cx="81" cy="209.41" r="7.4" fill="#02122a" stroke="#EF4135" stroke-width="3.2"/><circle cx="81" cy="209.41" r="2.4" fill="#EF4135"/><circle cx="70.78" cy="202.58" r="3.7" fill="#8F9195"/><circle cx="61.53" cy="194.47" r="3.7" fill="#8F9195"/><circle cx="53.42" cy="185.22" r="3.7" fill="#8F9195"/><circle cx="46.59" cy="175" r="3.7" fill="#8F9195"/><circle cx="41.16" cy="163.97" r="3.7" fill="#8F9195"/><circle cx="37.2" cy="152.33" r="3.7" fill="#8F9195"/><circle cx="34.8" cy="140.27" r="3.7" fill="#8F9195"/><circle cx="34" cy="128" r="7.4" fill="#02122a" stroke="#EF4135" stroke-width="3.2"/><circle cx="34" cy="128" r="2.4" fill="#EF4135"/><circle cx="34.8" cy="115.73" r="3.7" fill="#8F9195"/><circle cx="37.2" cy="103.67" r="3.7" fill="#8F9195"/><circle cx="41.16" cy="92.03" r="3.7" fill="#8F9195"/><circle cx="46.59" cy="81" r="3.7" fill="#8F9195"/><circle cx="53.42" cy="70.78" r="3.7" fill="#8F9195"/><circle cx="61.53" cy="61.53" r="3.7" fill="#8F9195"/><circle cx="70.78" cy="53.42" r="3.7" fill="#8F9195"/><circle cx="81" cy="46.59" r="7.4" fill="#02122a" stroke="#EF4135" stroke-width="3.2"/><circle cx="81" cy="46.59" r="2.4" fill="#EF4135"/><circle cx="92.03" cy="41.16" r="3.7" fill="#8F9195"/><circle cx="103.67" cy="37.2" r="3.7" fill="#8F9195"/><circle cx="115.73" cy="34.8" r="3.7" fill="#8F9195"/><use href="#gpu-R" transform="translate(0 4)" fill="#000" fill-opacity="0.6" filter="url(#gpu-shk)"/><use href="#gpu-R" transform="translate(2.2 3)" fill="#003a75"/><use href="#gpu-R" fill="url(#gpu-lgk)"/></g>
-<text class="gname" x="205" y="140" text-anchor="middle">RADTHAL</text>
-<circle class="ledr" cx="372" cy="36" r="7"/><circle class="led" cx="372" cy="36" r="4.5"/></svg>`;
+<text class="gname" x="205" y="141" text-anchor="middle">RADTHAL</text>
+<rect class="glcdb" x="71" y="151" width="258" height="30" rx="5"/>
+<rect class="glcd0" x="76" y="156" width="248" height="21" rx="3"/>
+<g clip-path="url(#gpu-lcdc)" class="glcdg"><text class="glcd" x="80" y="162.6"></text><text class="glcd" x="80" y="169.4"></text><text class="glcd" x="80" y="176.2"></text>
+<rect x="76" y="156" width="248" height="21" fill="url(#gpu-scan)"/><path d="M76 156H170L150 177H76Z" fill="#fff" opacity=".05"/></g>
+<circle class="ledr" cx="351" cy="166" r="7"/><circle class="led" cx="351" cy="166" r="4.5"/>
+<circle class="gred" cx="49" cy="166" r="2.6"/></svg>`;
 const HEX="0123456789abcdef";
-function rhash(){let s="";for(let i=0;i<32;i++)s+=HEX[Math.random()*16|0];return s;}
+function rhash(n){let s="";for(let i=0;i<(n||32);i++)s+=HEX[Math.random()*16|0];return s;}
 R.miner=(rec,d)=>{
  if(!rec.el){
   rec.el=$("section","sec");rec.el.append($("h2","","Mon mineur"));
   rec.box=$("div","miner");const left=$("div","");left.innerHTML=ASIC;
   rec.hashes=$("div","hashes");left.append(rec.hashes);
+  rec.lcd=[...left.querySelectorAll(".glcd")];rec.lines=[rhash(58),rhash(58),rhash(58)];rec.lcd.forEach((t,i)=>{t.textContent=rec.lines[i];});
   const right=$("div","");rec.st=$("div","mstate");rec.st.append($("i"),$("span"));
   rec.big=$("div","big");rec.bn=$("span","n","0");rec.bu=$("span","u","");rec.big.append(rec.bn,rec.bu);
   rec.tries=$("div","tries");rec.foot=$("div","mfoot");
   right.append(rec.st,rec.big,rec.tries,rec.foot);rec.box.append(left,right);rec.el.append(rec.box);
-  rec.hl=$("div","");rec.hl.style.whiteSpace="pre";rec.hl.textContent=[rhash(),rhash(),rhash()].join("\n");
-  rec.hashes.append(rec.hl,$("small","","illustration : les nombres essayés, le vrai compte est à droite"));
-  rec.timer=setInterval(()=>{if(rec.state!=="on"||reduce||document.hidden)return;rec.hl.textContent=[rhash(),rhash(),rhash()].join("\n");},110);
+  rec.hashes.append($("small","","illustration : les nombres de l'écran défilent pour l'exemple, le vrai compte est à droite"));
+  rec.timer=setInterval(()=>{if(rec.state!=="on"||reduce||document.hidden)return;rec.lines.shift();rec.lines.push(rhash(58));rec.lcd.forEach((t,i)=>{t.textContent=rec.lines[i];});},140);
  }
  rec.state=d.state;rec.box.className="miner "+d.state;rec.st.lastChild.textContent=d.label;
  rec.big.style.display=d.state==="off"?"none":"";
