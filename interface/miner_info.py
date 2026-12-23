@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Lecture (seule) des infos d'un mineur du reseau maison, pour la carte « Mon mineur » des pages Radthal.
 
-L'adresse du mineur est tapee une fois dans la page ; elle est gardee dans STATE_DIR/miner.json (jamais dans le projet).
+Les adresses des mineurs (jusqu'a 8, chacune avec un nom facultatif) sont tapees dans la page ; elles sont gardees dans
+STATE_DIR/miner.json (jamais dans le projet).
 La marque est reconnue toute seule :
   - Avalon (Canaan)         API « cgminer », port 4028, commande estats   : mode, temperature, ventilateur
   - Antminer (Bitmain)      API « cgminer », port 4028, commande stats    : frequence, temperature, ventilateurs
@@ -15,9 +16,11 @@ import ipaddress
 import json
 import os
 import re
+import secrets
 import socket
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 TCP_PORT = 4028          # API cgminer
 HTTP_PORT = 80           # API AxeOS
@@ -25,6 +28,7 @@ EVERY = 5                # secondes entre deux lectures
 TIMEOUT = 2.5            # secondes par tentative
 MAX_BYTES = 65536        # une reponse plus grosse est coupee
 FAILS_BEFORE_BLANK = 3   # nombre d'echecs de suite avant d'effacer les valeurs (le Wi-Fi des petits mineurs coupe parfois)
+MAX_MINERS = 8           # nombre de mineurs relies au maximum
 IDLE_STOP = 60           # on arrete de lire quand personne ne regarde la page depuis 60 s
 LAN = [ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")]
 MODES = {0: "BAS", 1: "MOYEN", 2: "HAUT"}          # Avalon : WORKMODE 0, 1, 2 = Low, Mid, High
@@ -55,36 +59,72 @@ def _cfg_path():
     return os.path.join(os.environ.get("STATE_DIR", "/state"), "miner.json")
 
 
-def get_addr():
+def _name(v):
+    """Nom facultatif donne par la personne (« Salon »...) : texte simple, 24 signes au plus."""
+    return re.sub(r"[\x00-\x1f\x7f<>]", "", v).strip()[:24] if isinstance(v, str) else ""
+
+
+def get_miners():
+    """Mineurs enregistres : [{"id", "addr", "name"}]. Un ancien reglage a une seule adresse est repris tel quel."""
     try:
         with open(_cfg_path(), encoding="utf-8") as f:
-            return valid_addr(json.load(f).get("addr"))
+            d = json.load(f)
     except Exception:
-        return None
+        return []
+    if isinstance(d, dict) and isinstance(d.get("miners"), list):
+        items = d["miners"]
+    elif isinstance(d, dict) and d.get("addr"):
+        items = [{"id": "m0", "addr": d["addr"]}]
+    else:
+        items = []
+    out, seen, ids = [], set(), set()
+    for it in items[:MAX_MINERS]:
+        if not isinstance(it, dict):
+            continue
+        a, i = valid_addr(it.get("addr")), it.get("id")
+        if not a or a in seen or not isinstance(i, str) or not re.fullmatch(r"[0-9a-z]{2,16}", i) or i in ids:
+            continue
+        seen.add(a)
+        ids.add(i)
+        out.append({"id": i, "addr": a, "name": _name(it.get("name"))})
+    return out
 
 
-def set_addr(text):
-    """Enregistre (ou efface, si le texte est vide) l'adresse du mineur. Renvoie (ok, message d'erreur)."""
-    text = (text or "").strip() if isinstance(text, str) else None
-    if text is None:
-        return False, ADDR_ERROR
-    addr = None
-    if text:
-        addr = valid_addr(text)
-        if not addr:
-            return False, ADDR_ERROR
+def _save(miners):
     try:
         os.makedirs(os.path.dirname(_cfg_path()), exist_ok=True)
         tmp = _cfg_path() + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
-            json.dump({"addr": addr}, f)
+            json.dump({"miners": miners}, f)
         os.replace(tmp, _cfg_path())
     except OSError:
         return False, "Impossible d'enregistrer ici (le dossier de réglages n'est pas accessible en écriture)."
-    with _lock:
-        _S.update(addr=None, info=None, t=0, fails=0)
     _wake.set()
     return True, ""
+
+
+def add_miner(addr_text, name=""):
+    """Ajoute un mineur. Renvoie (ok, message d'erreur)."""
+    addr = valid_addr(addr_text)
+    if not addr:
+        return False, ADDR_ERROR
+    miners = get_miners()
+    if any(m["addr"] == addr for m in miners):
+        return False, "Ce mineur est déjà dans la liste."
+    if len(miners) >= MAX_MINERS:
+        return False, "Tu as déjà %d mineurs : retires-en un avant d'en ajouter un autre." % MAX_MINERS
+    ids = {m["id"] for m in miners}
+    new = secrets.token_hex(4)
+    while new in ids:
+        new = secrets.token_hex(4)
+    return _save(miners + [{"id": new, "addr": addr, "name": _name(name)}])
+
+
+def remove_miner(mid):
+    miners = get_miners()
+    if not any(m["id"] == mid for m in miners):
+        return False, "Mineur introuvable."
+    return _save([m for m in miners if m["id"] != mid])
 
 
 # ---------------------------------------------------------------- lecture du reseau
@@ -281,31 +321,36 @@ def read_miner(addr, first=None):
 
 _lock = threading.Lock()
 _wake = threading.Event()
-_S = {"addr": None, "info": None, "t": 0, "fails": 0, "driver": None, "thread": None, "used": 0}
+_POOL = ThreadPoolExecutor(max_workers=MAX_MINERS)
+_M = {}                                                  # adresse -> {"info", "t", "fails", "driver"}
+_S = {"thread": None, "used": 0}
 
 
 def poll_once():
-    """Une lecture : met a jour l'etat. Appelee par le fil d'arriere-plan (et par les tests)."""
-    addr = get_addr()
-    if not addr:
-        with _lock:
-            _S.update(addr=None, info=None, t=0, fails=0)
-        return
+    """Une lecture de tous les mineurs (en parallele, un mineur lent ne retarde pas les autres)."""
+    addrs = [m["addr"] for m in get_miners()]
     with _lock:
-        first = _S["driver"] if _S["addr"] == addr else None
-    try:
-        info, drv = read_miner(addr, first)
-    except Exception:
-        info, drv = None, None
+        for a in list(_M):
+            if a not in addrs:
+                del _M[a]
+        first = {a: _M.get(a, {}).get("driver") for a in addrs}
+
+    def one(a):
+        try:
+            return read_miner(a, first[a])
+        except Exception:
+            return None, None
+
+    results = list(_POOL.map(one, addrs)) if addrs else []
     with _lock:
-        if _S["addr"] != addr:
-            _S.update(addr=addr, info=None, t=0, fails=0, driver=None)
-        if info:
-            _S.update(info=info, t=time.time(), fails=0, driver=drv)
-        else:
-            _S["fails"] += 1
-            if _S["fails"] >= FAILS_BEFORE_BLANK:
-                _S["info"] = None
+        for a, (info, drv) in zip(addrs, results):
+            st = _M.setdefault(a, {"info": None, "t": 0, "fails": 0, "driver": None})
+            if info:
+                st.update(info=info, t=time.time(), fails=0, driver=drv)
+            else:
+                st["fails"] += 1
+                if st["fails"] >= FAILS_BEFORE_BLANK:
+                    st["info"] = None
 
 
 def _loop():
@@ -334,28 +379,32 @@ def _level(info):
 
 
 def public():
-    """Ce que la page recoit : jamais l'adresse, jamais l'identifiant du mineur."""
+    """Ce que la page recoit : jamais les adresses, jamais l'identifiant d'un mineur."""
     _touch()
-    addr = get_addr()
-    if not addr:
-        return {"set": False, "state": "none"}
     with _lock:
-        same = _S["addr"] == addr
-        info, t, fails = (_S["info"], _S["t"], _S["fails"]) if same else (None, 0, 0)
-    if info:
-        r = lambda v: None if v is None else int(round(v))
-        return {"set": True, "state": "ok", "brand": info["brand"], "model": info["model"],
-                "temp": {"max": r(info["tmax"]), "avg": r(info["tavg"]), "level": _level(info)} if info["tmax"] is not None else None,
-                "mode": info["plaque"] or {"k": "MODE", "v": "--", "n": None},
-                "fans": [r(x) for x in info["fans"][:2]], "fan_pct": r(info["fan_pct"]),
-                "age": max(0, int(time.time() - t))}
-    if same and fails >= FAILS_BEFORE_BLANK:
-        return {"set": True, "state": "fail"}
-    return {"set": True, "state": "wait"}
+        snap = {a: dict(v) for a, v in _M.items()}
+    r = lambda v: None if v is None else int(round(v))
+    out = []
+    for m in get_miners():
+        st = snap.get(m["addr"])
+        d = {"id": m["id"], "name": m["name"]}
+        if st and st["info"]:
+            info = st["info"]
+            d.update(state="ok", brand=info["brand"], model=info["model"],
+                     temp={"max": r(info["tmax"]), "avg": r(info["tavg"]), "level": _level(info)} if info["tmax"] is not None else None,
+                     mode=info["plaque"] or {"k": "MODE", "v": "--", "n": None},
+                     fans=[r(x) for x in info["fans"][:2]], fan_pct=r(info["fan_pct"]),
+                     age=max(0, int(time.time() - st["t"])))
+        elif st and st["fails"] >= FAILS_BEFORE_BLANK:
+            d["state"] = "fail"
+        else:
+            d["state"] = "wait"
+        out.append(d)
+    return {"miners": out, "max": MAX_MINERS}
 
 
 def handle_post(headers, rfile):
-    """Reponse a POST /api/miner {"addr": "192.168.1.50"} (ou "" pour retirer). Renvoie (code HTTP, objet JSON)."""
+    """Reponse a POST /api/miner : {"add": "192.168.1.50", "name": "Salon"} ou {"remove": "<id>"}. Renvoie (code HTTP, objet JSON)."""
     if headers.get("Sec-Fetch-Site", "") == "cross-site":
         return 403, {"ok": False, "error": "Requête refusée."}
     if headers.get("Content-Type", "").split(";")[0].strip().lower() != "application/json":
@@ -365,11 +414,18 @@ def handle_post(headers, rfile):
         if not 0 < n <= 512:
             raise ValueError
         data = json.loads(rfile.read(n).decode("utf-8"))
-        if not isinstance(data, dict) or not isinstance(data.get("addr"), str):
+        if not isinstance(data, dict) or ("add" in data) == ("remove" in data):
+            raise ValueError
+        if "add" in data and not isinstance(data["add"], str):
+            raise ValueError
+        if "remove" in data and not isinstance(data["remove"], str):
             raise ValueError
     except Exception:
         return 400, {"ok": False, "error": "Requête illisible."}
-    ok, err = set_addr(data["addr"])
+    if "add" in data:
+        ok, err = add_miner(data["add"], data.get("name", ""))
+    else:
+        ok, err = remove_miner(data["remove"])
     if not ok:
         return 400, {"ok": False, "error": err}
     return 200, dict(public(), ok=True)

@@ -1380,20 +1380,20 @@ h1{font-size:24px;font-weight:800;letter-spacing:-.01em;margin:0}
 .asic .glcd{fill:#7dbbff;font:600 6.6px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.02em;white-space:pre}
 .asic .ledr{fill:var(--mu);opacity:.25}
 .asic .led{fill:var(--mu)}
-.miner.on .led{fill:var(--good);animation:blink 1.6s infinite}
-.miner.on .ledr{fill:var(--good)}
-.miner.idle .led{fill:var(--warn)}.miner.idle .ledr{fill:var(--warn)}
-.miner.off .led{fill:var(--bad)}.miner.off .ledr{fill:var(--bad)}
-.miner.on .mblur{opacity:1}
-.miner.idle .gstrip,.miner.off .gstrip{opacity:.22}
-.miner.idle .gbd,.miner.off .gbd{opacity:0}
-.miner.idle .grim,.miner.idle .gsl{opacity:.3}.miner.off .grim,.miner.off .gsl{opacity:.1}
-.miner.idle .glcdg{opacity:.4}.miner.off .glcdg{opacity:.12}
-.miner.off .gbring{stroke:#5a6683}
-.miner.on .glowb,.miner.on .glowc{animation:glow 2.4s ease-in-out infinite}
+.mc.on .led{fill:var(--good);animation:blink 1.6s infinite}
+.mc.on .ledr{fill:var(--good)}
+.mc.idle .led{fill:var(--warn)}.mc.idle .ledr{fill:var(--warn)}
+.mc.off .led{fill:var(--bad)}.mc.off .ledr{fill:var(--bad)}
+.mc.on .mblur{opacity:1}
+.mc.idle .gstrip,.mc.off .gstrip{opacity:.22}
+.mc.idle .gbd,.mc.off .gbd{opacity:0}
+.mc.idle .grim,.mc.idle .gsl{opacity:.3}.mc.off .grim,.mc.off .gsl{opacity:.1}
+.mc.idle .glcdg{opacity:.4}.mc.off .glcdg{opacity:.12}
+.mc.off .gbring{stroke:#5a6683}
+.mc.on .glowb,.mc.on .glowc{animation:glow 2.4s ease-in-out infinite}
 .fan{transform-box:fill-box;transform-origin:center;animation:spin .9s linear infinite;animation-play-state:paused}
-.miner.on .fan{animation-play-state:running}
-.miner.on .fan.f2{animation-duration:1s}
+.mc.on .fan{animation-play-state:running}
+.mc.on .fan.f2{animation-duration:1s}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes blink{50%{opacity:.35}}
 .minfo{margin-top:14px;padding-top:12px;border-top:1px solid var(--edge);font-size:13px;color:var(--mu)}
@@ -1403,6 +1403,32 @@ h1{font-size:24px;font-weight:800;letter-spacing:-.01em;margin:0}
 .minfo input:focus{outline:none;border-color:var(--acc)}
 .minfo .merr{color:var(--bad);margin-top:6px}
 .minfo .mhint{margin-top:6px;font-size:12px;opacity:.85}
+.mcar{position:relative}
+.mtrack{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;cursor:grab;user-select:none;-webkit-user-select:none}
+.mtrack::-webkit-scrollbar{display:none}
+.mtrack.drag{cursor:grabbing;scroll-snap-type:none}
+.mslide{flex:0 0 100%;min-width:0;scroll-snap-align:center;scroll-snap-stop:always}
+.mcap{text-align:center;font-size:13px;color:var(--tx);margin-top:4px;min-height:1.4em}
+.mcap b{font-weight:700}.mcap small{color:var(--mu);font-size:12px}
+.mnav{position:absolute;top:34%;width:30px;height:30px;border-radius:50%;border:1px solid var(--edge);background:rgba(14,22,38,.85);color:var(--tx);font:700 18px/1 Inter,system-ui,sans-serif;cursor:pointer;display:none;align-items:center;justify-content:center;padding:0;z-index:2}
+.mcar.multi .mnav{display:flex}
+.mnav.prev{left:-8px}.mnav.next{right:-8px}
+.mnav:hover:not([disabled]){border-color:var(--acc);color:var(--acc2)}
+.mnav[disabled]{opacity:.3;cursor:default}
+.mdots{display:none;gap:9px;justify-content:center;margin-top:8px}
+.mdots.multi{display:flex}
+.mdots button{width:9px;height:9px;border-radius:50%;border:0;padding:0;background:#33405a;cursor:pointer}
+.mdots button.on{background:var(--acc)}
+.mswipe{display:none;text-align:center;font-size:12px;color:var(--mu);margin-top:6px}
+.mswipe.multi{display:block}
+.minfo .mlist{display:grid;gap:6px;margin-top:8px}
+.minfo .mrow2{display:flex;align-items:center;gap:10px;background:#0e1626;border:1px solid var(--edge);border-radius:10px;padding:6px 8px 6px 12px;cursor:pointer}
+.minfo .mrow2:hover{border-color:var(--acc)}
+.minfo .mrow2 .dot{width:9px;height:9px;border-radius:50%;background:var(--mu);flex:none}
+.minfo .mrow2.ok .dot{background:var(--good)}.minfo .mrow2.fail .dot{background:var(--bad)}.minfo .mrow2.wait .dot{background:var(--warn)}
+.minfo .mrow2 .nm{color:var(--tx);font-weight:600}
+.minfo .mrow2 .vl{color:var(--mu);font-size:12px;margin-left:auto;text-align:right}
+.minfo .mrow input.nom{flex:0 1 130px}
 @keyframes glow{50%{opacity:.9}}
 .hashes{font:11px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#6c7a93;text-align:center;margin-top:8px}
 .hashes small{display:block;font:11px Inter,system-ui,sans-serif;color:var(--mu);opacity:.8;margin-top:2px}
@@ -1644,58 +1670,105 @@ function fillCard(svg,inf){
  const f=ok&&inf.fans?inf.fans:[],fv=svg.querySelectorAll(".gfv");
  T(fv[0],f.length?String(f[0]):"--");T(fv[1],f.length?String(f.length>1?f[1]:f[0]):"--");
 }
-function minfoPost(rec,addr,done){
- fetch("api/miner",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({addr:addr})})
+/* etat d'une carte : sans mineur relie, celui de ckpool ; sinon celui du mineur lui-meme (injoignable = eteint, ventilateurs a l'arret = en attente) */
+function cardState(m,pool){if(!m)return pool;if(m.state==="fail")return"off";if(m.state!=="ok")return"idle";return(m.fans||[]).some(x=>x>0)?"on":"idle";}
+function mkSlide(rec){
+ const k=++rec.nid,el=$("div","mslide"),card=$("div","mc idle"),cap=$("div","mcap");
+ card.innerHTML=ASIC.replace(/gpu-/g,"g"+k+"-");el.append(card,cap);
+ const s={el,card,cap,svg:card.querySelector("svg"),lcd:[...card.querySelectorAll(".glcd")],lines:[rhash(58),rhash(58),rhash(58)],state:"idle",sig:""};
+ s.lcd.forEach((t,i)=>{t.textContent=s.lines[i];});return s;
+}
+function capText(cap,m){
+ cap.textContent="";if(!m)return;
+ const nm=[m.brand,m.model].filter(Boolean).join(" ");
+ cap.append($("b","",m.name||nm||"Mineur"));
+ const bits=[];if(m.name&&nm)bits.push(nm);if(m.state==="fail")bits.push("injoignable");else if(m.state==="wait")bits.push("lecture en cours…");
+ if(bits.length)cap.append($("small","","  ·  "+bits.join(" · ")));
+}
+function cidx(rec){const t=rec.track;return Math.max(0,Math.min(rec.n-1,Math.round(t.scrollLeft/Math.max(1,t.clientWidth))));}
+function cmark(rec){const i=cidx(rec);[...rec.dots.children].forEach((b,j)=>b.classList.toggle("on",j===i));rec.prev.disabled=i<=0;rec.next.disabled=i>=rec.n-1;}
+function cgo(rec,i){const t=rec.track;i=Math.max(0,Math.min(rec.n-1,i));t.scrollTo({left:i*t.clientWidth,behavior:reduce?"auto":"smooth"});}
+function cnav(rec,n){
+ rec.n=n;[rec.car,rec.dots,rec.swipe].forEach(e=>e.classList.toggle("multi",n>1));
+ if(rec.dots.children.length!==n){rec.dots.textContent="";for(let i=0;i<n;i++){const b=$("button");b.type="button";b.setAttribute("aria-label","Mineur "+(i+1));b.onclick=()=>cgo(rec,i);rec.dots.append(b);}}
+ cmark(rec);
+}
+function minfoPost(rec,body,done){
+ fetch("api/miner",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})
   .then(r=>r.json().catch(()=>({ok:false,error:"Réponse illisible."})))
-  .then(j=>{if(j.ok){rec.inf=j;rec.hold=Date.now()+4000;rec.edit=false;fillCard(rec.svg,j);minfoUI(rec,j);}done(j);})
+  .then(j=>{if(j.ok){rec.inf=j;rec.hold=Date.now()+4000;if(body.add!=null)rec.goLast=true;msync(rec);}done(j);})
   .catch(()=>done({ok:false,error:"Impossible de joindre la page."}));
 }
-function minfoUI(rec,inf){
- if(!rec.mi){rec.mi=$("div","minfo");rec.mview="";}
- const set=!!inf&&inf.set,view=(rec.edit||!set)?"form":"info";
- if(rec.mview!==view){
-  rec.mview=view;rec.mi.textContent="";
-  if(view==="form"){
-   const t=$("div","");t.append($("b","","Relier ton mineur"),document.createTextNode(" : la carte affichera sa température, son mode et la vitesse de ses ventilateurs."));
-   const row=$("div","mrow"),inp=$("input"),ok=$("button","cp","Enregistrer");
-   inp.type="text";inp.placeholder="Adresse du mineur, ex. 192.168.1.50";inp.inputMode="decimal";inp.autocomplete="off";inp.spellcheck=false;inp.maxLength=15;ok.type="button";
-   row.append(inp,ok);
-   if(set){const no=$("button","cp","Annuler");no.type="button";no.onclick=()=>{rec.edit=false;rec.mview="";minfoUI(rec,rec.inf);};row.append(no);}
-   const err=$("div","merr");err.style.display="none";
-   const go=()=>{ok.disabled=true;err.style.display="none";minfoPost(rec,inp.value.trim(),j=>{ok.disabled=false;if(!j.ok){err.textContent=j.error||"Échec.";err.style.display="";}});};
-   ok.onclick=go;inp.onkeydown=e=>{if(e.key==="Enter")go();};
-   rec.mi.append(t,row,err,$("div","mhint","Reconnus tout seuls : Avalon, Antminer, Bitaxe. Lecture seule : rien n'est jamais modifié sur ton mineur. L'adresse reste sur cette machine."));
-  }else{
-   rec.mline=$("div","");const row=$("div","mrow"),ch=$("button","cp","Changer l'adresse"),rm=$("button","cp","Retirer");
-   ch.type=rm.type="button";ch.onclick=()=>{rec.edit=true;minfoUI(rec,rec.inf);};
-   rm.onclick=()=>{rm.disabled=true;minfoPost(rec,"",()=>{rm.disabled=false;});};
-   row.append(ch,rm);rec.mi.append(rec.mline,row);
-  }
- }
- if(view==="info"){
-  let tx;
-  if(inf.state==="ok"){const nm=[inf.brand,inf.model].filter(Boolean).join(" ");
-   const bits=[];if(inf.fan_pct!=null)bits.push("ventilateur "+inf.fan_pct+" %");bits.push(inf.age<8?"à l'instant":"il y a "+inf.age+" s");
-   rec.mline.textContent="";rec.mline.append($("b","",nm||"Mineur")," relié · "+bits.join(" · "));return;}
-  tx=inf.state==="fail"?"Mineur injoignable. Vérifie qu'il est allumé et sur le même réseau que cet appareil.":"Lecture du mineur en cours…";
-  if(rec.mline.textContent!==tx)rec.mline.textContent=tx;
- }
+function minfoInit(rec){
+ rec.mi=$("div","minfo");rec.mt=$("div","");rec.ml=$("div","mlist");rec.mf=$("div","");
+ const row=$("div","mrow"),inp=$("input"),nom=$("input","nom"),ok=$("button","cp","Ajouter");
+ inp.type="text";inp.placeholder="Adresse, ex. 192.168.1.50";inp.inputMode="decimal";inp.autocomplete="off";inp.spellcheck=false;inp.maxLength=15;
+ nom.type="text";nom.placeholder="Nom (facultatif)";nom.autocomplete="off";nom.maxLength=24;ok.type="button";
+ row.append(inp,nom,ok);
+ const err=$("div","merr");err.style.display="none";
+ const go=()=>{ok.disabled=true;err.style.display="none";minfoPost(rec,{add:inp.value.trim(),name:nom.value.trim()},j=>{ok.disabled=false;if(j.ok){inp.value="";nom.value="";}else{err.textContent=j.error||"Échec.";err.style.display="";}});};
+ ok.onclick=go;inp.onkeydown=nom.onkeydown=e=>{if(e.key==="Enter")go();};
+ rec.full=$("div","mhint","Tu as atteint le maximum de mineurs. Retires-en un pour en ajouter un autre.");
+ rec.hint=$("div","mhint","Reconnus tout seuls : Avalon, Antminer, Bitaxe. Lecture seule : rien n'est jamais modifié sur tes mineurs. Les adresses restent sur cette machine.");
+ rec.mf.append(row,err,rec.hint);rec.row=row;rec.err=err;
+ rec.mi.append(rec.mt,rec.ml,rec.mf,rec.full);
+}
+function minfoUI(rec,ms,max){
+ rec.mt.textContent="";
+ if(!ms.length){rec.mt.append($("b","","Relier ton mineur"),document.createTextNode(" : la carte affichera sa température, son mode et la vitesse de ses ventilateurs. Tu peux en relier plusieurs : les cartes se font glisser de droite à gauche."));}
+ else rec.mt.append($("b","","Mes mineurs reliés ("+ms.length+")"));
+ const full=ms.length>=(max||8);rec.row.style.display=full?"none":"";rec.hint.style.display=full?"none":"";rec.full.style.display=full?"":"none";
+ const sig=JSON.stringify(ms.map(m=>[m.id,m.name,m.state,m.brand,m.model,m.temp&&m.temp.max,m.mode&&m.mode.v]));
+ if(rec.lsig===sig)return;rec.lsig=sig;rec.ml.textContent="";
+ ms.forEach((m,i)=>{
+  const r=$("div","mrow2 "+m.state),nm=[m.brand,m.model].filter(Boolean).join(" ");
+  const vl=m.state==="ok"?[m.temp?m.temp.max+" °C":null,m.mode&&m.mode.v!=="--"?m.mode.v:null].filter(Boolean).join(" · "):m.state==="fail"?"injoignable":"lecture…";
+  const rm=$("button","cp","Retirer");rm.type="button";
+  rm.onclick=e=>{e.stopPropagation();rm.disabled=true;minfoPost(rec,{remove:m.id},()=>{rm.disabled=false;});};
+  r.onclick=()=>cgo(rec,i);
+  r.append($("i","dot"),$("span","nm",m.name||nm||"Mineur"),$("span","vl",vl),rm);rec.ml.append(r);
+ });
+}
+function msync(rec){
+ const inf=rec.inf,ms=inf&&inf.miners?inf.miners:[],list=ms.length?ms:[null],keys=list.map(m=>m?m.id:"pool");
+ for(const k of Object.keys(rec.sl))if(!keys.includes(k)){rec.sl[k].el.remove();delete rec.sl[k];}
+ keys.forEach((k,i)=>{if(!rec.sl[k])rec.sl[k]=mkSlide(rec);const s=rec.sl[k];if(rec.track.children[i]!==s.el)rec.track.insertBefore(s.el,rec.track.children[i]||null);});
+ list.forEach((m,i)=>{
+  const s=rec.sl[keys[i]];s.state=cardState(m,rec.pool);s.card.className="mc "+s.state;
+  const sg=JSON.stringify([m&&m.name,m&&m.state,m&&m.brand,m&&m.model]);if(s.sig!==sg){s.sig=sg;capText(s.cap,m);}
+  fillCard(s.svg,m);
+ });
+ cnav(rec,keys.length);
+ if(rec.goLast){rec.goLast=false;const i=keys.length-1;requestAnimationFrame(()=>cgo(rec,i));}
+ minfoUI(rec,ms,inf&&inf.max);
 }
 R.miner=(rec,d)=>{
  if(!rec.el){
+  rec.sl={};rec.nid=0;rec.n=1;rec.pool="idle";
   rec.el=$("section","sec");rec.el.append($("h2","","Mon mineur"));
-  rec.box=$("div","miner");const left=$("div","");left.innerHTML=ASIC;rec.svg=left.querySelector("svg");
-  rec.hashes=$("div","hashes");left.append(rec.hashes);
-  rec.lcd=[...left.querySelectorAll(".glcd")];rec.lines=[rhash(58),rhash(58),rhash(58)];rec.lcd.forEach((t,i)=>{t.textContent=rec.lines[i];});
+  rec.box=$("div","miner");const left=$("div","");
+  rec.car=$("div","mcar");rec.track=$("div","mtrack");rec.prev=$("button","mnav prev","‹");rec.next=$("button","mnav next","›");
+  rec.prev.type=rec.next.type="button";rec.prev.setAttribute("aria-label","Mineur précédent");rec.next.setAttribute("aria-label","Mineur suivant");
+  rec.prev.onclick=()=>cgo(rec,cidx(rec)-1);rec.next.onclick=()=>cgo(rec,cidx(rec)+1);
+  rec.car.append(rec.track,rec.prev,rec.next);
+  rec.dots=$("div","mdots");rec.swipe=$("div","mswipe","↔ fais glisser la carte pour voir les autres mineurs");
+  const t=rec.track;
+  t.addEventListener("scroll",()=>cmark(rec),{passive:true});
+  t.addEventListener("pointerdown",e=>{if(e.pointerType!=="mouse"||e.button!==0||rec.n<2)return;rec.drag={x:e.clientX,l:t.scrollLeft,moved:false};});
+  t.addEventListener("pointermove",e=>{const g=rec.drag;if(!g)return;const dx=e.clientX-g.x;if(!g.moved&&Math.abs(dx)>4){g.moved=true;t.classList.add("drag");try{t.setPointerCapture(e.pointerId);}catch(x){}}if(g.moved)t.scrollLeft=g.l-dx;});
+  const end=e=>{const g=rec.drag;if(!g)return;rec.drag=null;t.classList.remove("drag");if(!g.moved)return;const w=Math.max(1,t.clientWidth),dx=e.clientX-g.x;let i=Math.round(t.scrollLeft/w);if(Math.abs(dx)>w*.18)i=Math.round(g.l/w)+(dx<0?1:-1);cgo(rec,i);};
+  t.addEventListener("pointerup",end);t.addEventListener("pointercancel",end);
+  rec.hashes=$("div","hashes");
   const right=$("div","");rec.st=$("div","mstate");rec.st.append($("i"),$("span"));
   rec.big=$("div","big");rec.bn=$("span","n","0");rec.bu=$("span","u","");rec.big.append(rec.bn,rec.bu);
   rec.tries=$("div","tries");rec.foot=$("div","mfoot");
-  minfoUI(rec,null);
+  minfoInit(rec);
+  left.append(rec.car,rec.dots,rec.swipe,rec.hashes);
   right.append(rec.st,rec.big,rec.tries,rec.foot,rec.mi);rec.box.append(left,right);rec.el.append(rec.box);
-  rec.hashes.append($("small","","illustration : les nombres de l'écran défilent pour l'exemple, le vrai compte est à droite. Température, mode et ventilateurs : valeurs lues sur ton mineur."));
-  rec.timer=setInterval(()=>{if(rec.state!=="on"||reduce||document.hidden)return;rec.lines.shift();rec.lines.push(rhash(58));rec.lcd.forEach((t,i)=>{t.textContent=rec.lines[i];});},140);
+  rec.hashes.append($("small","","illustration : les nombres de l'écran défilent pour l'exemple, le vrai compte est à droite. Température, mode et ventilateurs : valeurs lues sur tes mineurs."));
+  rec.timer=setInterval(()=>{if(reduce||document.hidden)return;for(const k in rec.sl){const s=rec.sl[k];if(s.state!=="on")continue;s.lines.shift();s.lines.push(rhash(58));s.lcd.forEach((x,i)=>{x.textContent=s.lines[i];});}},140);
  }
- rec.state=d.state;rec.box.className="miner "+d.state;rec.st.lastChild.textContent=d.label;
+ rec.pool=d.state;rec.box.className="miner "+d.state;rec.st.lastChild.textContent=d.label;
  rec.big.style.display=d.state==="off"?"none":"";
  if(d.state!=="off"){setNum(rec.bn,d.hashrate.num,2);rec.bu.textContent=d.hashrate.unit;}
  rec.tries.textContent=d.tries||"";
@@ -1703,7 +1776,7 @@ R.miner=(rec,d)=>{
  if(d.state==="off")rec.foot.append("ckpool n'a encore rien écrit. Vérifie que l'app ckpool est démarrée.");
  else{rec.foot.append(d.workers+(d.workers>1?" mineurs connectés":" mineur connecté"));if(d.lastshare){rec.foot.append(" · dernière part il y a ",ageSpan(d.lastshare));}}
  if(Date.now()>=(rec.hold||0))rec.inf=d.info||null;
- fillCard(rec.svg,rec.inf);minfoUI(rec,rec.inf);
+ msync(rec);
 };
 
 /* ---- tableaux */
