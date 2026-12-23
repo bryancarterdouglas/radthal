@@ -266,6 +266,26 @@ Check that your node is on the right chain at this point (must print the hash in
 sudo docker compose exec radthal radthal-cli getblockhash 20300
 ```
 
+## What about quantum computers?
+
+A powerful enough quantum computer could one day recover an address's private key from its public key. It does not exist today, and
+specialists disagree on the timeline: a few years or several decades. Mining (SHA-256) is not affected in the same way: the risk is
+to the **signatures**.
+
+Where Radthal stands, honestly:
+
+- **Radthal uses the same signatures as Bitcoin** (it is a fork of Bitcoin Core). It therefore has the same risk as Bitcoin, no more
+  and no less: it is not protected any further.
+- **The public key stays hidden as long as an address has not been spent from.** Wallet addresses (bech32, Bitcoin Core's default
+  setting, which Radthal does not change) and the 2% share address only show a hash: the public key appears on the chain only when
+  coins are spent. So never reuse an address after spending from it; the wallet sends the change to a fresh address.
+- **No home-made cryptography.** Inventing our own protection would be more dangerous than the risk. Radthal plans to follow what
+  Bitcoin Core validates (the BIP-360 proposal and its follow-ups, still under discussion with no activation date), and to adopt it
+  **after review**.
+- **On that day, every node will have to be updated**, as with any consensus rule. The 2% rule is written for one specific address
+  type: it will have to be adapted at the same time.
+- Progress at Bitcoin is checked every month.
+
 ## Helping the network: open port 9333
 
 By default your node connects to the others, but nobody can connect to it. To strengthen the network, forward **TCP port 9333** on

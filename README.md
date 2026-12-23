@@ -268,6 +268,27 @@ Vérifier que ton nœud est sur la bonne chaîne à cet endroit (doit afficher l
 sudo docker compose exec radthal radthal-cli getblockhash 20300
 ```
 
+## Et les ordinateurs quantiques ?
+
+Un ordinateur quantique assez puissant pourrait un jour retrouver la clé privée d'une adresse à partir de sa clé publique. Il
+n'existe pas aujourd'hui, et les spécialistes ne sont pas d'accord sur la date : quelques années ou plusieurs décennies. Le minage
+(SHA-256) n'est pas visé de la même façon : le risque porte sur les **signatures**.
+
+Où en est Radthal, honnêtement :
+
+- **Radthal a les mêmes signatures que Bitcoin** (c'est un fork de Bitcoin Core). Il a donc le même risque que Bitcoin, ni plus ni
+  moins : il n'est pas protégé en plus.
+- **La clé publique reste cachée tant qu'une adresse n'a rien dépensé.** Les adresses du portefeuille (type bech32, le réglage par
+  défaut de Bitcoin Core, que Radthal ne change pas) et celle de la part de 2 % ne montrent qu'une empreinte : la clé publique
+  n'apparaît sur la chaîne qu'au moment d'une dépense. Ne réutilise donc pas une adresse après l'avoir dépensée ; le portefeuille met
+  la monnaie rendue sur une adresse neuve.
+- **Pas de cryptographie maison.** Inventer sa propre protection serait plus dangereux que le risque. Radthal prévoit de suivre ce
+  que Bitcoin Core validera (la proposition BIP-360 et ses suites, encore en discussion et sans date d'activation), puis de le
+  reprendre **après relecture**.
+- **Ce jour-là, il faudra mettre à jour tous les nœuds**, comme pour toute règle de consensus. La règle des 2 % est écrite pour un
+  type d'adresse précis : elle devra être adaptée en même temps.
+- L'avancement chez Bitcoin est suivi chaque mois.
+
 ## Aider le réseau : ouvrir le port 9333
 
 Par défaut ton nœud se connecte aux autres, mais personne ne peut se connecter à lui. Pour renforcer le réseau, redirige
