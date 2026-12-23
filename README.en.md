@@ -46,7 +46,7 @@ What to know before getting interested:
 | Genesis merkle root | `2ee4c2f3be7d69f29ad3245f440a3af80cb3a290b6c2390b84ae82b680ab0c1e` |
 | Consensus differences | BIP34 active from block 17; SegWit and Taproot active from the start; no preconfigured "minimum work" or trusted block; **2% developer share from block 25,000** |
 | Developer share | from block **25,000**: 2% of each block's reward goes to the creator's address, written in the code (see [The developer share](#the-developer-share-2)) |
-| Checkpoint | block **20,300**, hash `000000000000011f952520848001cef3f59c00afe6539290469827aefc1e77c3` (see [Protection against rewriting](#protection-against-rewriting-checkpoint)) |
+| Checkpoint | block **27,500**, hash `00000000000006ebe8f5f729783cee9749c1f06cb284725509e8494a9e944749` (see [Protection against rewriting](#protection-against-rewriting-checkpoint)) |
 
 The `radthal.patch` file is authoritative: it contains every change relative to Bitcoin Core v31.1.
 
@@ -246,7 +246,7 @@ repository. Monitoring **warns**, it prevents nothing: facing a real attack, wha
 
 ## Protection against rewriting (checkpoint)
 
-Bitcoin Core removed its checkpoints; `radthal.patch` puts one back, in its simplest form: block **20,300** must have exactly the
+Bitcoin Core removed its checkpoints; `radthal.patch` puts one back, in its simplest form: block **27,500** must have exactly the
 hash in the table above, and once this block is known, no branch can attach below it. A competing chain, even a much more powerful
 one, that does not go through this block can therefore no longer rewrite the earlier history. It can still rewrite what comes after:
 the checkpoint protects the past, not the latest blocks.
@@ -263,7 +263,7 @@ Good to know:
 Check that your node is on the right chain at this point (must print the hash in the table):
 
 ```bash
-sudo docker compose exec radthal radthal-cli getblockhash 20300
+sudo docker compose exec radthal radthal-cli getblockhash 27500
 ```
 
 ## What about quantum computers?

@@ -46,7 +46,7 @@ Ce qu'il faut savoir avant de t'y intéresser :
 | Merkle root du genesis | `2ee4c2f3be7d69f29ad3245f440a3af80cb3a290b6c2390b84ae82b680ab0c1e` |
 | Différences de consensus | BIP34 actif dès le bloc 17 ; SegWit et Taproot actifs dès le départ ; pas de « travail minimum » ni de bloc de confiance préconfigurés ; **part du développeur de 2 % dès le bloc 25 000** |
 | Part du développeur | à partir du bloc **25 000** : 2 % de la récompense de chaque bloc vont à l'adresse du créateur, écrite dans le code (voir [La part du développeur](#la-part-du-développeur-2-)) |
-| Point de contrôle | bloc **20 300**, hash `000000000000011f952520848001cef3f59c00afe6539290469827aefc1e77c3` (voir [Protection contre la réécriture](#protection-contre-la-réécriture-point-de-contrôle)) |
+| Point de contrôle | bloc **27 500**, hash `00000000000006ebe8f5f729783cee9749c1f06cb284725509e8494a9e944749` (voir [Protection contre la réécriture](#protection-contre-la-réécriture-point-de-contrôle)) |
 
 Le fichier `radthal.patch` fait foi : il contient toutes les modifications par rapport à Bitcoin Core v31.1.
 
@@ -249,7 +249,7 @@ dépôt. La surveillance **prévient**, elle n'empêche rien : face à une vraie
 ## Protection contre la réécriture (point de contrôle)
 
 Bitcoin Core a retiré ses points de contrôle (checkpoints) ; `radthal.patch` en remet un, sous sa forme la plus simple : le bloc
-**20 300** doit avoir exactement le hash du tableau ci-dessus, et une fois ce bloc connu, plus aucune branche ne peut se greffer
+**27 500** doit avoir exactement le hash du tableau ci-dessus, et une fois ce bloc connu, plus aucune branche ne peut se greffer
 sous lui. Une chaîne concurrente, même bien plus puissante, qui ne passe pas par ce bloc ne peut donc plus réécrire l'historique
 d'avant. Elle peut encore réécrire ce qui vient après : le point de contrôle protège le passé, pas les derniers blocs.
 
@@ -265,7 +265,7 @@ d'avant. Elle peut encore réécrire ce qui vient après : le point de contrôle
 Vérifier que ton nœud est sur la bonne chaîne à cet endroit (doit afficher le hash du tableau) :
 
 ```bash
-sudo docker compose exec radthal radthal-cli getblockhash 20300
+sudo docker compose exec radthal radthal-cli getblockhash 27500
 ```
 
 ## Et les ordinateurs quantiques ?
