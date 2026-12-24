@@ -1338,27 +1338,24 @@ h1{font-size:24px;font-weight:800;letter-spacing:-.01em;margin:0}
 @media(max-width:640px){.miner{grid-template-columns:1fr}}
 .asic{width:100%;height:auto;display:block}
 .asic .gshd{fill:#000;opacity:.5}
-.asic .gsh{fill:url(#gpu-sh);stroke:#6f7fa3;stroke-width:1.5;stroke-linejoin:round}
+.asic .gsh{stroke:#6f7fa3;stroke-width:1.5;stroke-linejoin:round}
 .asic .gsh2{fill:none;stroke:#fff;stroke-opacity:.22;stroke-width:1}
-.asic .gpn{fill:url(#gpu-pn);stroke:#080b12;stroke-width:1.4;stroke-linejoin:round}
+.asic .gpn{stroke:#080b12;stroke-width:1.4;stroke-linejoin:round}
 .asic .gpn2{fill:none;stroke:#fff;stroke-opacity:.13;stroke-width:1}
-.asic .strip{fill:url(#gpu-bu)}
 .asic .glowb{fill:#2f7fff;opacity:.55}
 .asic .gwell{fill:#05080e;stroke:#000;stroke-width:2.5}
 .asic .grim{fill:none;stroke:#3d8bff;stroke-width:1.6}
 .asic .glowc{stroke-width:3;opacity:.8}
 .asic .gfr{fill:#070b13;stroke:#06090f;stroke-width:3}
-.asic .gfi{fill:url(#gpu-in);stroke:#6a7ca4;stroke-width:1.4}
-.asic .gbl{fill:url(#gpu-bl);stroke:#0a0f19;stroke-width:.7}
-.asic .mblur{fill:url(#gpu-mb);opacity:0}
+.asic .gfi{stroke:#6a7ca4;stroke-width:1.4}
+.asic .gbl{stroke:#0a0f19;stroke-width:.7}
+.asic .mblur{opacity:0}
 .asic .ghub{fill:#121826;stroke:#7a8bb0;stroke-width:1.5}
 .asic .gredr{fill:none;stroke:#EF4135;stroke-width:1.6}
 .asic .ghub2{fill:#0a0f1a;stroke:#2f3a52;stroke-width:1}
 .asic .gfv{fill:#cfe3ff;font:800 11px Inter,system-ui,sans-serif;letter-spacing:-.01em}
 .asic .gfu{fill:#8fa2c8;font:700 4.4px Inter,system-ui,sans-serif;letter-spacing:.1em}
 .asic .gred{fill:#EF4135;stroke:#3a0b08;stroke-width:.8}
-.asic .gslat.gsr{fill:url(#gpu-rd)}
-.asic .gslat.gsb{fill:url(#gpu-bu)}
 .asic .gtp,.asic .gmp{fill:#050a13;stroke:#6a7ca4;stroke-width:1.1;stroke-linejoin:round}
 .asic .gmp2{fill:none;stroke:#fff;stroke-opacity:.16;stroke-width:.8}
 .asic .gtgl,.asic .gpg{fill:#2f7fff;opacity:.38}
@@ -1375,7 +1372,7 @@ h1{font-size:24px;font-weight:800;letter-spacing:-.01em;margin:0}
 .asic .gmb.hide{display:none}
 .asic .gbring{fill:#02122a;stroke:#b6c1d6;stroke-width:2.2}
 .asic .gname{fill:#8F9195;font:700 9px Inter,system-ui,sans-serif;letter-spacing:.32em}
-.asic .glcdb{fill:url(#gpu-lcdb);stroke:#05080e;stroke-width:1.2}
+.asic .glcdb{stroke:#05080e;stroke-width:1.2}
 .asic .glcd0{fill:#040913}
 .asic .glcd{fill:#7dbbff;font:600 6.6px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.02em;white-space:pre}
 .asic .ledr{fill:var(--mu);opacity:.25}
@@ -1672,9 +1669,11 @@ function fillCard(svg,inf){
 }
 /* etat d'une carte : sans mineur relie, celui de ckpool ; sinon celui du mineur lui-meme (injoignable = eteint, ventilateurs a l'arret = en attente) */
 function cardState(m,pool){if(!m)return pool;if(m.state==="fail")return"off";if(m.state!=="ok")return"idle";return(m.fans||[]).some(x=>x>0)?"on":"idle";}
+/* remplissages en degrade : poses par carte, car chaque carte a ses propres identifiants (g1-, g2-...) */
+const FILLS=".asic .gsh{fill:url(#gpu-sh)}.asic .gpn{fill:url(#gpu-pn)}.asic .strip{fill:url(#gpu-bu)}.asic .gfi{fill:url(#gpu-in)}.asic .gbl{fill:url(#gpu-bl)}.asic .mblur{fill:url(#gpu-mb)}.asic .gslat.gsr{fill:url(#gpu-rd)}.asic .gslat.gsb{fill:url(#gpu-bu)}.asic .glcdb{fill:url(#gpu-lcdb)}";
 function mkSlide(rec){
- const k=++rec.nid,el=$("div","mslide"),card=$("div","mc idle"),cap=$("div","mcap");
- card.innerHTML=ASIC.replace(/gpu-/g,"g"+k+"-");el.append(card,cap);
+ const k=++rec.nid,el=$("div","mslide k"+k),card=$("div","mc idle"),cap=$("div","mcap"),sty=$("style");
+ card.innerHTML=ASIC.replace(/gpu-/g,"g"+k+"-");sty.textContent=FILLS.replace(/gpu-/g,"g"+k+"-").replace(/\.asic/g,".k"+k+" .asic");el.append(card,cap,sty);
  const s={el,card,cap,svg:card.querySelector("svg"),lcd:[...card.querySelectorAll(".glcd")],lines:[rhash(58),rhash(58),rhash(58)],state:"idle",sig:""};
  s.lcd.forEach((t,i)=>{t.textContent=s.lines[i];});return s;
 }
