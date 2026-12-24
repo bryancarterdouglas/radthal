@@ -43,7 +43,7 @@ class FakeCgminer(ThreadingTCPServer):
     allow_reuse_address = True
     daemon_threads = True
 
-    def __init__(self, answers, mode="normal"):
+    def __init__(self, answers, mode="normal", host="127.0.0.1", port=0):
         class H(StreamRequestHandler):
             def handle(h):
                 data = h.request.recv(1024)
@@ -58,7 +58,7 @@ class FakeCgminer(ThreadingTCPServer):
                     h.request.sendall(b"x" * 300000)
                     return
                 h.request.sendall(json.dumps(answers.get(cmd, ANT_ERR)).encode() + b"\x00")
-        super().__init__(("127.0.0.1", 0), H)
+        super().__init__((host, port), H)
         self.port = self.server_address[1]
         threading.Thread(target=self.serve_forever, daemon=True).start()
 
@@ -97,7 +97,8 @@ class Base(unittest.TestCase):
         self.dir = tempfile.mkdtemp()
         os.environ["STATE_DIR"] = self.dir
         mi.TIMEOUT = 1.0
-        mi._S.update(addr=None, info=None, t=0, fails=0, driver=None, thread="test", used=time.time())   # pas de fil d'arriere-plan
+        mi._M.clear()
+        mi._S.update(thread="test", used=time.time())                  # pas de fil d'arriere-plan
 
     def tearDown(self):
         mi.TCP_PORT, mi.HTTP_PORT, mi.TIMEOUT, mi.valid_addr, mi.EVERY = self.save
@@ -196,49 +197,114 @@ class Reseau(Base):
         self.assertLess(time.time() - t, 4)
 
 
+def accept_all(text):
+    return text.strip() if isinstance(text, str) and text.strip() else None      # le test parle a 127.0.0.x
+
+
 class Etat(Base):
-    def test_cycle_complet(self):
-        mi.valid_addr = lambda t: t.strip() if isinstance(t, str) and t.strip() else None      # le test parle a 127.0.0.1
-        self.assertEqual(mi.public(), {"set": False, "state": "none"})
-        cg = FakeCgminer({"estats": AVALON})
-        mi.TCP_PORT, mi.HTTP_PORT = cg.port, closed_port()
-        self.assertEqual(mi.set_addr("127.0.0.1"), (True, ""))
-        self.assertEqual(mi.public()["state"], "wait")
+    def test_cycle_complet_plusieurs_mineurs(self):
+        mi.valid_addr = accept_all
+        self.assertEqual(mi.public(), {"miners": [], "max": mi.MAX_MINERS})
+        port = closed_port()
+        hot = json.loads(json.dumps(AVALON).replace("WORKMODE[0]", "WORKMODE[2]").replace("TMax[83]", "TMax[97]"))
+        a = FakeCgminer({"estats": AVALON}, port=port)
+        b = FakeCgminer({"estats": hot}, host="127.0.0.2", port=port)
+        c = FakeCgminer({"stats": ANTMINER}, host="127.0.0.3", port=port)
+        mi.TCP_PORT, mi.HTTP_PORT = port, closed_port()
+        for addr, name in (("127.0.0.1", "Salon"), ("127.0.0.2", ""), ("127.0.0.3", "Garage")):
+            self.assertEqual(mi.add_miner(addr, name), (True, ""))
+        self.assertEqual([m["state"] for m in mi.public()["miners"]], ["wait"] * 3)
         mi.poll_once()
         p = mi.public()
-        self.assertEqual((p["state"], p["brand"], p["model"]), ("ok", "Avalon", "Nano 3S"))
-        self.assertEqual((p["temp"], p["fans"], p["fan_pct"], p["mode"]),
+        ms = p["miners"]
+        self.assertEqual([(m["name"], m["state"], m["brand"]) for m in ms],
+                         [("Salon", "ok", "Avalon"), ("", "ok", "Avalon"), ("Garage", "ok", "Antminer")])
+        self.assertEqual((ms[0]["temp"], ms[0]["fans"], ms[0]["fan_pct"], ms[0]["mode"]),
                          ({"max": 83, "avg": 79, "level": 0}, [680], 17, {"k": "MODE", "v": "BAS", "n": 1}))
+        self.assertEqual((ms[1]["temp"]["max"], ms[1]["temp"]["level"], ms[1]["mode"]["v"]), (97, 1, "HAUT"))
+        self.assertEqual((ms[2]["fans"], ms[2]["mode"]["v"]), ([5786, 5732], "477 MHz"))
         txt = json.dumps(p)
-        self.assertNotIn("127.0.0.1", txt)                           # ni l'adresse...
-        self.assertNotIn("DNA", txt)                                 # ...ni l'identifiant ne sortent
-        cg.shutdown()
-        cg.server_close()
-        for _ in range(mi.FAILS_BEFORE_BLANK - 1):                   # une coupure courte ne vide pas la carte
+        for secret in ("127.0.0", "DNA"):                              # ni les adresses, ni l'identifiant ne sortent
+            self.assertNotIn(secret, txt)
+        self.assertEqual(len({m["id"] for m in ms}), 3)
+        # un mineur qui s'eteint : les autres restent affiches, lui s'efface apres 3 echecs
+        b.shutdown()
+        b.server_close()
+        for _ in range(mi.FAILS_BEFORE_BLANK - 1):
             mi.poll_once()
-            self.assertEqual(mi.public()["state"], "ok")
+            self.assertEqual([m["state"] for m in mi.public()["miners"]], ["ok", "ok", "ok"])
         mi.poll_once()
-        self.assertEqual(mi.public()["state"], "fail")
-        self.assertEqual(mi.set_addr(""), (True, ""))                # retirer l'adresse
-        self.assertEqual(mi.public(), {"set": False, "state": "none"})
+        self.assertEqual([m["state"] for m in mi.public()["miners"]], ["ok", "fail", "ok"])
+        # retirer le deuxieme
+        mid = mi.public()["miners"][1]["id"]
+        self.assertEqual(mi.remove_miner(mid), (True, ""))
+        self.assertEqual([m["name"] for m in mi.public()["miners"]], ["Salon", "Garage"])
+        self.assertEqual(mi.remove_miner(mid), (False, "Mineur introuvable."))
+        for s in (a, c):
+            s.shutdown()
+            s.server_close()
+
+    def test_lecture_en_parallele(self):
+        mi.valid_addr = accept_all
+        port = closed_port()
+        muets = [FakeCgminer({}, "silent", host="127.0.0.%d" % i, port=port) for i in (1, 2, 3, 4)]
+        mi.TCP_PORT, mi.HTTP_PORT = port, closed_port()
+        mi.TIMEOUT = 0.6
+        for i in (1, 2, 3, 4):
+            mi.add_miner("127.0.0.%d" % i)
+        t = time.time()
+        mi.poll_once()
+        self.assertLess(time.time() - t, 2.4, "quatre mineurs muets doivent etre lus ensemble, pas l'un apres l'autre")
+        for s in muets:
+            s.shutdown()
+            s.server_close()
 
     def test_niveaux_de_chaleur(self):
         base = mi.parse_avalon(AVALON)
         for t, lvl in ((83, 0), (89, 0), (90, 1), (99, 1), (100, 2)):
             self.assertEqual(mi._level(dict(base, tmax=t)), lvl, t)
 
-    def test_enregistrement_refuse_les_mauvaises_adresses(self):
-        for a in ("8.8.8.8", "127.0.0.1", "169.254.169.254", "mineur.local", "192.168.1.5:80"):
-            self.assertEqual(mi.set_addr(a), (False, mi.ADDR_ERROR), a)
+    def test_ajout_refuse_les_mauvaises_adresses(self):
+        for a in ("8.8.8.8", "127.0.0.1", "169.254.169.254", "mineur.local", "192.168.1.5:80", ""):
+            self.assertEqual(mi.add_miner(a), (False, mi.ADDR_ERROR), a)
         self.assertFalse(os.path.exists(os.path.join(self.dir, "miner.json")))
-        self.assertEqual(mi.set_addr("192.168.1.50"), (True, ""))
-        self.assertEqual(mi.get_addr(), "192.168.1.50")
+
+    def test_ajout_doublon_et_limite(self):
+        self.assertEqual(mi.add_miner("192.168.1.50", "Salon"), (True, ""))
+        self.assertEqual(mi.add_miner("192.168.1.50", "Autre"), (False, "Ce mineur est déjà dans la liste."))
+        for i in range(2, mi.MAX_MINERS + 1):
+            self.assertEqual(mi.add_miner("192.168.1.%d" % (49 + i)), (True, ""))
+        ok, err = mi.add_miner("192.168.2.1")
+        self.assertFalse(ok)
+        self.assertIn("déjà %d mineurs" % mi.MAX_MINERS, err)
+        self.assertEqual(len(mi.get_miners()), mi.MAX_MINERS)
+
+    def test_nom_nettoye(self):
+        mi.add_miner("192.168.1.50", "  <b>Salon</b>\n" + "x" * 50)
+        n = mi.get_miners()[0]["name"]
+        self.assertNotIn("<", n)
+        self.assertNotIn("\n", n)
+        self.assertLessEqual(len(n), 24)
+        self.assertTrue(n.startswith("bSalon/b"))
+
+    def test_ancien_reglage_a_une_adresse(self):
+        with open(os.path.join(self.dir, "miner.json"), "w") as f:
+            json.dump({"addr": "192.168.1.77"}, f)
+        self.assertEqual(mi.get_miners(), [{"id": "m0", "addr": "192.168.1.77", "name": ""}])
+        self.assertEqual(mi.add_miner("192.168.1.78", "Garage"), (True, ""))
+        self.assertEqual([(m["id"], m["addr"]) for m in mi.get_miners()][0], ("m0", "192.168.1.77"))
         with open(os.path.join(self.dir, "miner.json")) as f:
-            self.assertEqual(json.load(f), {"addr": "192.168.1.50"})
+            self.assertIn("miners", json.load(f))                      # reecrit au nouveau format
+
+    def test_fichier_abime(self):
+        for bad in ("pas du json", "[]", '{"miners": "x"}', '{"miners": [1, null, {"addr": "8.8.8.8", "id": "ab"}, {"addr": "192.168.1.5", "id": "BAD ID"}]}'):
+            with open(os.path.join(self.dir, "miner.json"), "w") as f:
+                f.write(bad)
+            self.assertEqual(mi.get_miners(), [], bad)
 
     def test_dossier_non_inscriptible(self):
         os.environ["STATE_DIR"] = "/proc/nope/etat"
-        ok, err = mi.set_addr("192.168.1.50")
+        ok, err = mi.add_miner("192.168.1.50")
         self.assertFalse(ok)
         self.assertIn("Impossible d'enregistrer", err)
 
@@ -249,19 +315,25 @@ class Post(Base):
         h = {"Content-Type": ctype, "Content-Length": str(len(raw)), "Sec-Fetch-Site": site}
         return mi.handle_post(h, io.BytesIO(raw))
 
-    def test_post(self):
-        self.assertEqual(self.post({"addr": "192.168.1.50"}, site="cross-site")[0], 403)
-        self.assertEqual(self.post({"addr": "192.168.1.50"}, ctype="text/plain")[0], 415)
-        self.assertEqual(self.post(b"pas du json")[0], 400)
-        self.assertEqual(self.post({"addr": 5})[0], 400)
-        self.assertEqual(self.post({"autre": "x"})[0], 400)
-        self.assertEqual(self.post({"addr": "8.8.8.8"})[0], 400)
-        self.assertEqual(self.post({"addr": "x" * 600})[0], 400)
-        self.assertIsNone(mi.get_addr())                             # aucun refus n'a ecrit quoi que ce soit
-        code, out = self.post({"addr": "192.168.1.50"})
-        self.assertEqual((code, out["ok"], out["set"]), (200, True, True))
+    def test_refus(self):
+        self.assertEqual(self.post({"add": "192.168.1.50"}, site="cross-site")[0], 403)
+        self.assertEqual(self.post({"add": "192.168.1.50"}, ctype="text/plain")[0], 415)
+        for bad in (b"pas du json", {"add": 5}, {"remove": 5}, {"autre": "x"}, {"add": "192.168.1.50", "remove": "ab"}, {}, {"add": "x" * 600}):
+            self.assertEqual(self.post(bad)[0], 400, bad)
+        self.assertEqual(self.post({"add": "8.8.8.8"})[0], 400)
+        self.assertEqual(mi.get_miners(), [])                          # aucun refus n'a ecrit quoi que ce soit
+
+    def test_ajouter_et_retirer(self):
+        code, out = self.post({"add": "192.168.1.50", "name": "Salon"})
+        self.assertEqual((code, out["ok"], len(out["miners"]), out["miners"][0]["name"]), (200, True, 1, "Salon"))
         self.assertNotIn("192.168.1.50", json.dumps(out))
-        self.assertEqual(mi.get_addr(), "192.168.1.50")
+        code, out = self.post({"add": "192.168.1.51"})
+        self.assertEqual(len(out["miners"]), 2)
+        self.assertEqual(self.post({"add": "192.168.1.51"})[0], 400)            # doublon
+        mid = out["miners"][0]["id"]
+        code, out = self.post({"remove": mid})
+        self.assertEqual((code, len(out["miners"])), (200, 1))
+        self.assertEqual(self.post({"remove": mid})[0], 400)
 
 
 if __name__ == "__main__":

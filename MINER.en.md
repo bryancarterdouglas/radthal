@@ -94,12 +94,15 @@ In your miner's web interface, set up a server (pool):
 
 When the miner finds a block, `docker logs ckpool` prints `BLOCK ACCEPTED`.
 
-**Seeing temperature, mode and fans (optional).** In the "Mon mineur" section of the interface, type your miner's address on your
-home network once (for example `192.168.1.50`). The card then shows its temperature, its mode (low, mid, high) and its fan speed.
-The brand is recognised automatically: **Avalon** (tested on a Nano 3S), **Antminer** and **Bitaxe** (written from the public
-documentation of their APIs, not yet tested on a real miner; they show the frequency instead of the mode). The page only reads: it never
-changes a setting on the miner, only accepts addresses from your home network (`192.168.x.x`, `10.x.x.x`, `172.16.x.x` to
-`172.31.x.x`) and keeps the address on your machine only.
+**Seeing temperature, mode and fans (optional).** In the "Mon mineur" section of the interface, type the address of your miner on
+your home network (for example `192.168.1.50`), with a name if you like ("Living room", "Garage"...). You can add up to 8: each
+miner has its own card, and you swipe the card left or right (finger, mouse, arrows or little dots) to go from one to the next,
+so the page stays tidy. The card shows its temperature, its mode (low, mid, high) and its fan speed. The brand is recognised
+automatically: **Avalon** (tested on a Nano 3S), **Antminer** and **Bitaxe** (written from the public documentation of their APIs,
+not yet tested on a real miner; they show the frequency instead of the mode). The page only reads: it never changes a setting on
+the miner, only accepts addresses from your home network (`192.168.x.x`, `10.x.x.x`, `172.16.x.x` to `172.31.x.x`) and keeps the
+addresses on your machine only (they are never shown in the page). An unreachable miner switches off on its card after a few
+seconds; the "Retirer" (Remove) button takes it off the list.
 
 ## Good to know
 
