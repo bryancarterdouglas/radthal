@@ -13,7 +13,7 @@ index 93ee071..55c4183 100644
       * Hashes of blocks that
       * - are known to be consensus valid, and
 diff --git a/src/kernel/chainparams.cpp b/src/kernel/chainparams.cpp
-index 64809a7..3158275 100644
+index 64809a7..a35c0ea 100644
 --- a/src/kernel/chainparams.cpp
 +++ b/src/kernel/chainparams.cpp
 @@ -4,6 +4,8 @@
@@ -60,7 +60,7 @@ index 64809a7..3158275 100644
          consensus.powLimit = uint256{"00000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffff"};
          consensus.nPowTargetTimespan = 14 * 24 * 60 * 60; // two weeks
          consensus.nPowTargetSpacing = 10 * 60;
-@@ -108,55 +111,47 @@ public:
+@@ -108,57 +111,51 @@ public:
  
          // Deployment of Taproot (BIPs 340-342)
          consensus.vDeployments[Consensus::DEPLOYMENT_TAPROOT].bit = 2;
@@ -75,7 +75,9 @@ index 64809a7..3158275 100644
  
 -        consensus.nMinimumChainWork = uint256{"0000000000000000000000000000000000000001128750f82f4c366153a3a030"};
 -        consensus.defaultAssumeValid = uint256{"00000000000000000000ccebd6d74d9194d8dcdc1d177c478e094bfad51ba5ac"}; // 938343
-+        consensus.nMinimumChainWork = uint256{};
++        // Radthal : travail cumule minimum (valeur du 25/10/2026, la meme que -minimumchainwork dans les fichiers compose) :
++        // un noeud neuf reste en "synchronisation initiale" et ignore les chaines plus legeres tant qu'il n'a pas rattrape la vraie chaine.
++        consensus.nMinimumChainWork = uint256{"000000000000000000000000000000000000000000000000278424e424e42244"};
 +        consensus.defaultAssumeValid = uint256{};
  
          /**
@@ -94,8 +96,10 @@ index 64809a7..3158275 100644
 +        pchMessageStart[3] = 0x31;
 +        nDefaultPort = 9333;
          nPruneAfterHeight = 100000;
-         m_assumed_blockchain_size = 856;
-         m_assumed_chain_state_size = 14;
+-        m_assumed_blockchain_size = 856;
+-        m_assumed_chain_state_size = 14;
++        m_assumed_blockchain_size = 1;     // Radthal : sa chaine est toute petite (Bitcoin : 856 Go)
++        m_assumed_chain_state_size = 1;
  
 -        genesis = CreateGenesisBlock(1231006505, 2083236893, 0x1d00ffff, 1, 50 * COIN);
 +        genesis = CreateGenesisBlock(1790985600, 2161066804, 0x1d00ffff, 1, 50 * COIN);
@@ -131,9 +135,12 @@ index 64809a7..3158275 100644
 -        bech32_hrp = "bc";
 +        bech32_hrp = "rdt";
  
-         vFixedSeeds = std::vector<uint8_t>(std::begin(chainparams_seed_main), std::end(chainparams_seed_main));
+-        vFixedSeeds = std::vector<uint8_t>(std::begin(chainparams_seed_main), std::end(chainparams_seed_main));
++        vFixedSeeds.clear();   // Radthal : aucune adresse fixe de Bitcoin (ce n'est pas le meme reseau) ; seul -addnode / -seednode donne des pairs
  
-@@ -565,6 +560,7 @@ public:
+         fDefaultConsistencyChecks = false;
+         m_is_mockable_chain = false;
+@@ -565,6 +562,7 @@ public:
          consensus.signet_blocks = false;
          consensus.signet_challenge.clear();
          consensus.nSubsidyHalvingInterval = 150;
@@ -213,7 +220,7 @@ index 043e11f..bcd2e14 100644
  
      return result;
 diff --git a/src/validation.cpp b/src/validation.cpp
-index d3cabe4..1644b7c 100644
+index d3cabe4..4a8058c 100644
 --- a/src/validation.cpp
 +++ b/src/validation.cpp
 @@ -1853,6 +1853,20 @@ CAmount GetBlockSubsidy(int nHeight, const Consensus::Params& consensusParams)

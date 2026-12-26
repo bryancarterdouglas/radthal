@@ -18,6 +18,7 @@ on:
       - interface/**
       - mining/**
       - .github/workflows/images.yml
+      - .github/scripts/**
   workflow_dispatch:
 
 permissions:
@@ -61,6 +62,10 @@ jobs:
           outputs: type=image,name=${{ env.NODE_IMAGE }},push-by-digest=true,name-canonical=true,push=true
           cache-from: type=gha,scope=node-${{ matrix.name }}
           cache-to: type=gha,scope=node-${{ matrix.name }},mode=max
+      # On demarre vraiment l'image (reseau, bloc genesis, version). Si ce test echoue, le job s'arrete : l'image
+      # n'est jamais publiee sous le nom "latest" ni sous un numero de version.
+      - name: Demarrer l'image pour de vrai (test de demarrage)
+        run: bash .github/scripts/smoke-node.sh "${NODE_IMAGE}@${{ steps.build.outputs.digest }}"
       - name: Garder l'empreinte de l'image de cette architecture
         run: |
           mkdir -p /tmp/digests
