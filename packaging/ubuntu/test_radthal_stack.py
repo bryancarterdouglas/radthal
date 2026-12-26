@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Teste le moteur du paquet (radthal-stack) avec de FAUX docker / ss / ip : on regarde ce qu'il demande a Docker, sans Docker.
 Et le docker-compose.yml genere pour le paquet (services, ports, volumes, variables)."""
-import os, stat, subprocess, sys, tempfile, textwrap, unittest
+import os, stat, subprocess, sys, tempfile, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STACK = os.path.join(HERE, "src", "radthal-stack")
@@ -15,6 +15,7 @@ case "$1" in
   info) exit 0 ;;
   pull) case "$2" in *"${FAKE_PULL_FAIL:-@@aucun@@}"*) exit 1 ;; *) exit 0 ;; esac ;;
   image) case "$3" in *"${FAKE_HAVE_IMAGE:-@@aucun@@}"*) exit 0 ;; *) exit 1 ;; esac ;;
+  volume) [ -n "${FAKE_MOUNTS:-}" ] && echo "$FAKE_MOUNTS/$3"; exit 0 ;;
   port) [ "${FAKE_OUR_PORT:-0}" = 1 ] && { echo "0.0.0.0:3333"; exit 0; } || exit 1 ;;
   compose)
     case "$args" in *" -f - "*) cat > /dev/null ;; esac     # le fichier compose arrive sur l'entree standard
@@ -146,6 +147,61 @@ class StackTest(unittest.TestCase):
         self.assertEqual(status, "error")
 
 
+class ExportBackupsTest(unittest.TestCase):
+    """La commande lancee en administrateur copie les sauvegardes des volumes Docker vers Documents/Sauvegardes Radthal.
+    Un volume peut etre ecrit par un conteneur : un lien cache dedans ne doit jamais faire copier un autre fichier."""
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.bin = os.path.join(self.tmp, "bin"); os.makedirs(self.bin)
+        write_exec(os.path.join(self.bin, "docker"), FAKE_DOCKER)
+        self.mounts = os.path.join(self.tmp, "mounts")
+        self.data = os.path.join(self.mounts, "radthal_radthal-data"); os.makedirs(self.data)
+        self.ui = os.path.join(self.mounts, "radthal_radthal-ui"); os.makedirs(self.ui)
+        self.home = os.path.join(self.tmp, "home"); os.makedirs(os.path.join(self.home, "Documents"))
+        self.secret = os.path.join(self.tmp, "secret-root-only.txt")
+        put(self.secret, "ne doit jamais etre copie\n")
+        put(os.path.join(self.data, "sauvegarde-monportefeuille.dat"), "wallet")
+        put(os.path.join(self.ui, "horodatages.json"), "{}")
+        put(os.path.join(self.data, "autre.txt"), "pas une sauvegarde")
+
+    def run_export(self, uid="1234"):
+        env = dict(os.environ, PATH=self.bin + ":" + os.environ["PATH"], RADTHAL_RUN=os.path.join(self.tmp, "run"),
+                   RADTHAL_HOME=self.home, FAKE_LOG=os.path.join(self.tmp, "log"), FAKE_MOUNTS=self.mounts)
+        env.pop("PKEXEC_UID", None)
+        if uid:
+            env["SUDO_UID"] = uid
+        return subprocess.run(["bash", STACK, "export-backups"], env=env, capture_output=True, text=True, timeout=30)
+
+    @property
+    def dest(self):
+        return os.path.join(self.home, "Documents", "Sauvegardes Radthal")
+
+    def test_copies_the_backups(self):
+        r = self.run_export()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(sorted(os.listdir(self.dest)), ["horodatages.json", "sauvegarde-monportefeuille.dat"])
+        self.assertIn("2 fichier(s) copie(s)", r.stdout)
+
+    def test_hidden_links_in_a_volume_are_skipped(self):
+        os.symlink(self.secret, os.path.join(self.data, "sauvegarde-piege.dat"))
+        os.symlink(self.secret, os.path.join(self.ui, "piege.json"))
+        r = self.run_export()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(sorted(os.listdir(self.dest)), ["horodatages.json", "sauvegarde-monportefeuille.dat"])
+        self.assertIn("2 fichier(s) copie(s)", r.stdout)
+
+    def test_destination_that_is_a_link_is_refused(self):
+        os.symlink(self.tmp, self.dest)
+        r = self.run_export()
+        self.assertNotEqual(r.returncode, 0)
+        self.assertEqual(os.listdir(self.tmp).count("sauvegarde-monportefeuille.dat"), 0)
+
+    def test_needs_to_know_who_asked(self):
+        r = self.run_export(uid="")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertFalse(os.path.exists(self.dest))
+
+
 class ComposeTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -192,6 +248,13 @@ class ComposeTest(unittest.TestCase):
 
     def test_volumes(self):
         self.assertEqual(set(self.c["volumes"]), {"radthal-data", "radthal-ui", "radthal-secrets", "radthal-ckpool-logs"})
+
+    def test_no_service_can_gain_new_privileges(self):
+        for name, svc in self.c["services"].items():
+            self.assertIn("no-new-privileges:true", svc.get("security_opt", []), name)
+
+    def test_allowed_hosts_setting_reaches_the_pages(self):
+        self.assertEqual(self.c["services"]["interface"]["environment"]["ALLOWED_HOSTS"], "${ALLOWED_HOSTS:-}")
 
     def test_data_volume_keeps_its_name_so_existing_nodes_are_kept(self):
         self.assertIn("radthal-data:/data", self.c["services"]["radthal"]["volumes"])

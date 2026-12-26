@@ -17,6 +17,8 @@ import sys
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import web_guard
+
 LABELS = {"node": "Nœud", "dashboard": "Tableau de bord", "mempool": "Mempool", "ckpool": "ckpool",
           "wallet": "Portefeuille", "stamp": "Horodatage"}
 MAX_BODY = 5 * 1024 * 1024          # une requete (message, certificat...) reste toujours petite
@@ -39,7 +41,7 @@ def nav_html(views, current):
 def make_handler(views, ports, host="127.0.0.1"):
     """views : liste des pages, dans l'ordre du menu ; ports : page -> port local de son serveur."""
 
-    class H(BaseHTTPRequestHandler):
+    class H(web_guard.Guard, BaseHTTPRequestHandler):
         def log_message(self, *a):
             pass
 
@@ -49,7 +51,7 @@ def make_handler(views, ports, host="127.0.0.1"):
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
             for k, v in (extra or {}).items():
-                if k.lower() != "cache-control":
+                if k.lower() not in ("cache-control", "content-type", "content-length"):      # deja envoyes plus haut
                     self.send_header(k, v)
             self.end_headers()
             self.wfile.write(body)
@@ -79,7 +81,7 @@ def make_handler(views, ports, host="127.0.0.1"):
                 if n < 0 or n > MAX_BODY:
                     return self._send(413, b"too large")
                 body = self.rfile.read(n)
-            fwd = {k: self.headers[k] for k in ("Content-Type", "Accept") if self.headers.get(k)}
+            fwd = {k: self.headers[k] for k in ("Content-Type", "Accept", "Sec-Fetch-Site", "Origin") if self.headers.get(k)}
             try:
                 c = http.client.HTTPConnection(host, ports[view], timeout=90)
                 try:

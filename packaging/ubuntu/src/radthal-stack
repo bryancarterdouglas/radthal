@@ -157,13 +157,17 @@ cmd_install_docker() {
 cmd_export_backups() {
     # Copie les sauvegardes du portefeuille et la liste des horodatages (qui sont dans des volumes Docker, donc
     # difficiles a atteindre) vers Documents/Sauvegardes Radthal, au nom de la personne qui a lance la commande.
+    # Un conteneur peut ecrire dans ces volumes : les liens (symboliques) qu'on y trouverait sont ignores, sinon
+    # cette commande, qui tourne en administrateur, copierait un autre fichier de l'ordinateur chez l'utilisateur.
     find_docker
     [ -n "$DOCKER" ] || { echo "Docker introuvable" >&2; exit 1; }
     uid="${PKEXEC_UID:-${SUDO_UID:-}}"
     [ -n "$uid" ] || { echo "utilisateur inconnu (lance cette commande avec pkexec ou sudo)" >&2; exit 1; }
-    home="$(getent passwd "$uid" | cut -d: -f6)"
+    case "$uid" in *[!0-9]*) echo "utilisateur inconnu" >&2; exit 1 ;; esac
+    home="${RADTHAL_HOME:-$(getent passwd "$uid" | cut -d: -f6)}"
     [ -d "$home" ] || { echo "dossier personnel introuvable" >&2; exit 1; }
     dest="$home/Documents/Sauvegardes Radthal"
+    [ ! -L "$dest" ] || { echo "le dossier de destination est un lien : copie annulee" >&2; exit 1; }
     mkdir -p "$dest" || exit 1
     n=0
     for vol_pat in "${PROJECT}_radthal-data:sauvegarde*.dat" "${PROJECT}_radthal-ui:*.json"; do
@@ -171,11 +175,12 @@ cmd_export_backups() {
         mp="$("$DOCKER" volume inspect "$vol" --format '{{ .Mountpoint }}' 2>/dev/null)" || continue
         [ -d "$mp" ] || continue
         for f in "$mp"/$pat; do
-            [ -f "$f" ] || continue
-            cp -p "$f" "$dest/" && n=$((n + 1))
+            { [ -f "$f" ] && [ ! -L "$f" ]; } || continue
+            cp -p -- "$f" "$dest/" && n=$((n + 1))
         done
     done
-    chown -R "$uid" "$dest" 2>/dev/null || true
+    chown -h "$uid" "$dest" 2>/dev/null || true
+    find "$dest" -maxdepth 1 -type f -exec chown -h "$uid" {} + 2>/dev/null || true
     chmod 700 "$dest"
     echo "$n fichier(s) copie(s) dans $dest"
 }
