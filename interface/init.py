@@ -44,7 +44,8 @@ def main():
     pass_file = os.path.join(sec, "rpc-pass")
     password = ""
     if os.path.exists(pass_file):
-        password = open(pass_file, encoding="utf-8").read().strip()
+        with open(pass_file, encoding="utf-8") as f:
+            password = f.read().strip()
     if not password:
         password = secrets.token_hex(32)
         tmp = pass_file + ".tmp"
@@ -56,7 +57,9 @@ def main():
     conf = os.path.join(data, "bitcoin.conf")
     lines = []
     if os.path.exists(conf):
-        lines = [l for l in open(conf, encoding="utf-8").read().splitlines() if not l.strip().startswith("rpcauth=%s:" % RPC_USER)]
+        with open(conf, encoding="utf-8") as f:
+            old = f.read().splitlines()
+        lines = [l for l in old if not l.strip().startswith("rpcauth=%s:" % RPC_USER)]
     lines.append(rpcauth_line(password))
     tmp = conf + ".tmp"
     with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:

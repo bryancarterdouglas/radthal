@@ -9,6 +9,8 @@ services:
         JOBS: ${BUILD_JOBS:-2}
     image: radthal:latest
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true   # aucun programme du conteneur ne peut obtenir plus de droits qu'au depart
     stop_grace_period: 60s
     ports:
       - "9333:9333"            # le reseau P2P. Le RPC reste prive.
@@ -36,6 +38,8 @@ services:
     depends_on:
       - radthal
     user: "1000:1000"
+    security_opt:
+      - no-new-privileges:true   # aucun programme du conteneur ne peut obtenir plus de droits qu'au depart
     volumes:
       - ./watch/radthal_watch.py:/app/radthal_watch.py:ro
       - radthal-data:/data:ro
@@ -57,6 +61,8 @@ services:
     depends_on:
       - radthal
     user: "1000:1000"
+    security_opt:
+      - no-new-privileges:true   # aucun programme du conteneur ne peut obtenir plus de droits qu'au depart
     volumes:
       - radthal-data:/data:ro
       - radthal-ui:/state
@@ -74,6 +80,7 @@ services:
       SHOW_PEER_ADDR: ${SHOW_PEER_ADDR:-0}
       PEER_NAMES: ${PEER_NAMES:-}
       SEED_NODE: ${SEED_NODE:-}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-}   # noms de site acceptes en plus des adresses du reseau local (voir env.example)
 
 volumes:
   radthal-data:

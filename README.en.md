@@ -330,8 +330,11 @@ By default these addresses only work **from the node's own computer**. To open t
 RDT. The **ckpool** page is not started by default: it is for people who mine with ckpool (add `ckpool` to `UI_VIEWS` in `.env`, or use
 the Umbrel app).
 
+The pages only accept IP addresses and local-network names (`.local`, `.lan`...), so a malicious website cannot use your browser to talk to
+your node. If you open them with a real domain name, add it to `ALLOWED_HOSTS` (see `env.example`).
+
 **Four pages to look at**: **node**, **dashboard**, **mempool** and **ckpool**. They refresh every 3 seconds and are **read-only**:
-they change nothing. These are real screenshots of a running node (balance hidden, local network address replaced). The miner's
+they never touch the node or the wallet (the one exception: the list of your miners, which you add yourself, is remembered). These are real screenshots of a running node (balance hidden, local network address replaced). The miner's
 animated fans are an illustration; the numbers come from the node and ckpool.
 
 | Dashboard | ckpool (mining) | Node |

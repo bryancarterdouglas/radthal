@@ -14,7 +14,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import hashlib
 try:
     # identifiant de cette version du programme : change tout seul a chaque mise a jour du fichier
-    UI_VER = hashlib.sha1(open(__file__, "rb").read()).hexdigest()[:12]
+    with open(__file__, "rb") as _f:
+        UI_VER = hashlib.sha1(_f.read()).hexdigest()[:12]
 except Exception:
     UI_VER = "0"
 
@@ -38,7 +39,8 @@ WORDS = {                                                        # phrases de la
 def _auth_header():
     """En-tete d'authentification RPC. Le fichier PASSFILE contient soit un mot de passe (utilisateur RPCUSER),
     soit un cookie du noeud (ligne "__cookie__:..." : c'est alors l'utilisateur et son mot de passe)."""
-    s = open(PASSFILE).read().strip()
+    with open(PASSFILE) as f:
+        s = f.read().strip()
     cred = s if s.startswith("__cookie__:") else RPCUSER + ":" + s
     return "Basic " + base64.b64encode(cred.encode()).decode()
 
@@ -62,6 +64,7 @@ if _seed:
 import hashlib as _hashlib
 import ipaddress as _ipaddress
 import miner_info
+import web_guard
 _PEER_SALT = os.urandom(8).hex()                                    # change a chaque demarrage : le pseudo ne permet pas de retrouver l'adresse
 _ANIMALS = ["Renard", "Loup", "Lynx", "Hibou", "Castor", "Blaireau", "Chamois", "Marmotte",
             "Aigle", "Cerf", "Ours", "Faucon", "Sanglier", "Héron", "Loutre", "Belette"]
@@ -134,7 +137,7 @@ def rpc(method, params=None, wallet=None, timeout=3):
 def _rpc(method, params=None, wallet=None, timeout=3):
     try:
         auth = _auth_header()
-        url = RPC + ("/wallet/" + wallet if wallet else "")
+        url = RPC + ("/wallet/" + urllib.parse.quote(wallet, safe="") if wallet else "")
         body = json.dumps({"jsonrpc": "1.0", "id": "u", "method": method, "params": params or []}).encode()
         req = urllib.request.Request(url, body, {"Content-Type": "application/json", "Authorization": auth})
         with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -168,7 +171,7 @@ def rpc_batch(calls, wallet=None, timeout=60):
     ou None si la requete entiere echoue."""
     try:
         auth = _auth_header()
-        url = RPC + ("/wallet/" + wallet if wallet else "")
+        url = RPC + ("/wallet/" + urllib.parse.quote(wallet, safe="") if wallet else "")
         body = json.dumps([{"jsonrpc": "1.0", "id": i, "method": m, "params": p}
                            for i, (m, p) in enumerate(calls)]).encode()
         req = urllib.request.Request(url, body, {"Content-Type": "application/json", "Authorization": auth})
@@ -507,10 +510,11 @@ def note(i, text, tone=None):
 def ckpool_status():
     out = {}
     try:
-        for line in open(LOGS + "/pool/pool.status"):
-            line = line.strip()
-            if line:
-                out.update(json.loads(line))
+        with open(LOGS + "/pool/pool.status") as f:
+            for line in f:
+                line = line.strip()
+                if line:
+                    out.update(json.loads(line))
     except Exception:
         pass
     return out
@@ -521,7 +525,8 @@ def ckpool_workers():
     res = []
     for f in sorted(glob.glob(LOGS + "/users/*")):
         try:
-            u = json.load(open(f))
+            with open(f) as fh:
+                u = json.load(fh)
         except Exception:
             continue
         ws = u.get("worker")
@@ -2149,7 +2154,7 @@ def page():
     return (_words(HTML).replace("__TITLE__", TITLES.get(VIEW, "Radthal")).replace("__VIEW__", VIEW).replace("__UIVER__", UI_VER)).encode("utf-8")
 
 
-class H(BaseHTTPRequestHandler):
+class H(web_guard.Guard, BaseHTTPRequestHandler):
     def _send(self, code, body, ctype):
         self.send_response(code)
         self.send_header("Content-Type", ctype)

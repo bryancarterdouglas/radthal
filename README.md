@@ -336,8 +336,11 @@ Par défaut, ces adresses ne marchent que **depuis l'ordinateur du nœud**. Pour
 ton réseau pourrait alors y envoyer tes RDT. La page **ckpool** n'est pas lancée par défaut : elle sert à ceux qui minent avec ckpool
 (ajoute `ckpool` à `UI_VIEWS` dans `.env`, ou utilise l'application Umbrel).
 
+Les pages n'acceptent que les adresses IP et les noms du réseau local (`.local`, `.lan`…) : un site pirate ne peut donc pas se servir de ton
+navigateur pour parler à ton nœud. Si tu les ouvres avec un vrai nom de domaine, ajoute-le dans `ALLOWED_HOSTS` (voir `env.example`).
+
 **Quatre pages pour regarder** : **nœud**, **tableau de bord**, **mempool** et **ckpool**. Elles se mettent à jour toutes les
-3 secondes et ne servent qu'à **regarder** : elles ne modifient rien. Ce sont de vraies captures d'un nœud en marche (solde masqué,
+3 secondes et ne servent qu'à **regarder** : elles ne touchent ni au nœud ni au portefeuille (seule exception : la liste de tes mineurs, que tu ajoutes toi-même, est mémorisée). Ce sont de vraies captures d'un nœud en marche (solde masqué,
 adresse du réseau local remplacée). Les ventilateurs animés du mineur sont une illustration ; les chiffres, eux, viennent du nœud et de ckpool.
 
 | Tableau de bord | ckpool (le minage) | Nœud |

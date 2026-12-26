@@ -9,20 +9,23 @@ on:
       - packaging/ubuntu/**
       - interface/**
       - docker-compose.yml
+      - env.example
+      - watch/**
       - Dockerfile
       - radthal.patch
       - docs/logo-radthal.png
       - .github/workflows/deb.yml
   workflow_dispatch:
 
+# Droits les plus petits possible : lire le code. Seul le job "version" (plus bas) peut ecrire, et seulement sur une etiquette.
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   deb:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
       - run: sudo apt-get update && sudo apt-get install -y python3-yaml python3-pil
       - name: Tests de l'application
         run: python3 packaging/ubuntu/test_radthal_app.py
@@ -32,18 +35,40 @@ jobs:
         run: python3 interface/test_hub.py
       - name: Tests de la preparation des dossiers (application Umbrel)
         run: python3 interface/test_init.py
+      - name: Tests de la carte du mineur
+        run: python3 interface/test_miner_info.py
+      - name: Tests du point de controle (checkpoint)
+        run: python3 interface/test_checkpoint.py
+      - name: Tests de la protection des pages (noms de site, en-tetes, delais)
+        run: python3 interface/test_web_guard.py
+      - name: Tests de la surveillance
+        run: python3 watch/test_radthal_watch.py
       - name: Construire le paquet
         run: bash packaging/ubuntu/build-deb.sh
       - name: Verifier le paquet
         run: |
           dpkg-deb -I dist/*.deb
           dpkg-deb -c dist/*.deb
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
         with:
           name: radthal-deb
           path: dist/*.deb
+
+  # Joint le paquet a la version quand on pousse une etiquette "v1.2.3". Ce job n'execute aucun code du depot (pas de checkout) :
+  # il ne fait que recuperer le paquet construit plus haut, et c'est le seul a avoir le droit d'ecrire.
+  version:
+    needs: deb
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4
+        with:
+          name: radthal-deb
+          path: dist
       - name: Joindre a la version
-        if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: gh release upload "${GITHUB_REF_NAME}" dist/*.deb --clobber || gh release create "${GITHUB_REF_NAME}" dist/*.deb --generate-notes

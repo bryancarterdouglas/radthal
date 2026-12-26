@@ -33,6 +33,7 @@ init = {
     "restart": "no",
     "command": ["python", "/app/init.py"],
     "volumes": ["radthal-data:/data", "radthal-ui:/state", "radthal-secrets:/secrets", "radthal-ckpool-logs:/ckpool-logs"],
+    "security_opt": ["no-new-privileges:true"],
 }
 ckpool = {
     "image": "${CKPOOL_IMAGE:?image de ckpool}",
@@ -42,6 +43,7 @@ ckpool = {
     "user": "1000:1000",
     "entrypoint": ["/usr/local/bin/ckpool-app-entry"],
     "volumes": ["radthal-secrets:/secrets:ro", "radthal-ckpool-logs:/ckpool/logs"],
+    "security_opt": ["no-new-privileges:true"],
 }
 ui["volumes"] = list(ui["volumes"]) + ["radthal-ckpool-logs:/ckpool/logs:ro"]
 env["VIEWS"] = "${UI_VIEWS:-node,dashboard,mempool,ckpool,wallet,stamp}"
