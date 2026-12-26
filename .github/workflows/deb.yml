@@ -11,6 +11,7 @@ on:
       - docker-compose.yml
       - env.example
       - watch/**
+      - mining/**
       - Dockerfile
       - radthal.patch
       - docs/logo-radthal.png
@@ -46,6 +47,8 @@ jobs:
         run: python3 watch/test_radthal_watch.py
       - name: Tests du test de demarrage du noeud
         run: python3 .github/scripts/test_smoke_node.py
+      - name: Tests des empreintes (Bitcoin Core, ckpool, actions GitHub)
+        run: python3 .github/scripts/test_pins.py
       - name: Construire le paquet
         run: bash packaging/ubuntu/build-deb.sh
       - name: Verifier le paquet
