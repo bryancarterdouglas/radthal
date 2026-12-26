@@ -1,5 +1,5 @@
 # ckpool : serveur de minage ("pool" solo) pour relier un mineur ASIC a un noeud Radthal.
-# Meme recette que celle du createur du projet (compilation de ckpool, branche principale), avec une modification :
+# Meme recette que celle du createur du projet (compilation de ckpool, a une version precise), avec une modification :
 # la "donation" de ckpool (par defaut vers son auteur) est dirigee vers l'adresse du developpeur de Radthal et fixee a 2 % au
 # minimum, comme l'exige la regle du reseau a partir du bloc 25 000 (voir README, "La part du developpeur").
 # La commande grep fait echouer la compilation si le code de ckpool a change et que la modification ne s'applique plus.
@@ -16,7 +16,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       build-essential yasm autoconf automake libtool pkgconf git ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /ckpool
-RUN git clone --depth 1 https://bitbucket.org/ckolivas/ckpool.git . \
+# Version exacte de ckpool (commit), celle qui est dans les images publiees : une nouvelle version de ckpool n'entre pas
+# toute seule dans nos images. Pour en changer : mettre la nouvelle empreinte ici, compiler, tester avec un mineur.
+ARG CKPOOL_COMMIT=c7f288b121c8c25bb48a3dab3a2b46a42afa802c
+RUN git clone https://bitbucket.org/ckolivas/ckpool.git . \
+ && git checkout --detach "${CKPOOL_COMMIT}" \
+ && [ "$(git rev-parse HEAD)" = "${CKPOOL_COMMIT}" ] \
  && sed -i 's|ckpool.donaddress = "bc1q28kkr5hk4gnqe3evma6runjrd2pvqyp8fpwfzu";|ckpool.donaddress = "rdt1qslzd9g3s34r7kc2pmhhvlv3uds37ddvvd5zuz6"; if (ckpool.donation < 2.0) ckpool.donation = 2.0;|' src/ckpool.c \
  && grep -q 'ckpool.donaddress = "rdt1qslzd9g3s34r7kc2pmhhvlv3uds37ddvvd5zuz6"; if (ckpool.donation < 2.0)' src/ckpool.c \
  && sed -i 's|cpuinfo=\$(cat /proc/cpuinfo 2>/dev/null)|cpuinfo=|' configure.ac \

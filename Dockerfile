@@ -9,13 +9,18 @@
 
 FROM debian:bookworm-slim AS build
 ARG BITCOIN_TAG=v31.1
+# Empreinte exacte (commit) de cette version : si l'etiquette etait deplacee ou le depot truque, la compilation s'arrete.
+# Pour essayer une autre version de Bitcoin Core, change les deux : --build-arg BITCOIN_TAG=... --build-arg BITCOIN_COMMIT=...
+ARG BITCOIN_COMMIT=9be056a8a72b624dae9623b2f7bded92c2a21c91
 ARG JOBS=2
 RUN apt-get update && apt-get install -y --no-install-recommends \
       build-essential cmake pkgconf python3 libevent-dev libboost-dev libsqlite3-dev \
       git ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /src
-RUN git clone --depth 1 --branch "${BITCOIN_TAG}" https://github.com/bitcoin/bitcoin.git .
+RUN git clone --depth 1 --branch "${BITCOIN_TAG}" https://github.com/bitcoin/bitcoin.git . \
+ && if [ "$(git rev-parse HEAD)" != "${BITCOIN_COMMIT}" ]; then \
+      echo "ERREUR : ${BITCOIN_TAG} ne correspond pas au commit ${BITCOIN_COMMIT} attendu (voir BITCOIN_COMMIT dans le Dockerfile)" >&2; exit 1; fi
 COPY radthal.patch /tmp/radthal.patch
 RUN git apply --check /tmp/radthal.patch && git apply /tmp/radthal.patch
 RUN cmake -S . -B /build -DCMAKE_BUILD_TYPE=Release \

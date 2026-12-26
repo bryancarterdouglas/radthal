@@ -11,10 +11,12 @@ on:
       - docker-compose.yml
       - env.example
       - watch/**
+      - mining/**
       - Dockerfile
       - radthal.patch
       - docs/logo-radthal.png
       - .github/workflows/deb.yml
+      - .github/scripts/**
   workflow_dispatch:
 
 # Droits les plus petits possible : lire le code. Seul le job "version" (plus bas) peut ecrire, et seulement sur une etiquette.
@@ -43,6 +45,10 @@ jobs:
         run: python3 interface/test_web_guard.py
       - name: Tests de la surveillance
         run: python3 watch/test_radthal_watch.py
+      - name: Tests du test de demarrage du noeud
+        run: python3 .github/scripts/test_smoke_node.py
+      - name: Tests des empreintes (Bitcoin Core, ckpool, actions GitHub)
+        run: python3 .github/scripts/test_pins.py
       - name: Construire le paquet
         run: bash packaging/ubuntu/build-deb.sh
       - name: Verifier le paquet
