@@ -334,12 +334,16 @@ The pages only accept IP addresses and local-network names (`.local`, `.lan`...)
 your node. If you open them with a real domain name, add it to `ALLOWED_HOSTS` (see `env.example`).
 
 **Four pages to look at**: **node**, **dashboard**, **mempool** and **ckpool**. They refresh every 3 seconds and are **read-only**:
-they never touch the node or the wallet (the one exception: the list of your miners, which you add yourself, is remembered). These are real screenshots of a running node (balance hidden, local network address replaced). The miner's
-animated fans are an illustration; the numbers come from the node and ckpool.
+they never touch the node or the wallet (the one exception: the list of your miners, which you add yourself, is remembered). The dashboard and ckpool screenshots show demo miners (sample numbers, no real account); the node one comes from a running node (local network address replaced).
+Each miner has its own “graphics card” (temperature, mode, fans): the animated fans are an illustration, the numbers come from the node, ckpool and your miner.
 
 | Dashboard | ckpool (mining) | Node |
 |:---:|:---:|:---:|
 | <a href="docs/interface-tableau-de-bord.jpg"><img src="docs/interface-tableau-de-bord.jpg" width="260" alt="Radthal dashboard: latest blocks, fork monitoring, difficulty, network power, my miner"></a> | <a href="docs/interface-ckpool.jpg"><img src="docs/interface-ckpool.jpg" width="260" alt="ckpool page: my miner, hashrate, accepted shares, devices, how to connect a miner"></a> | <a href="docs/interface-noeud.jpg"><img src="docs/interface-noeud.jpg" width="260" alt="Node page: sync, connections, peers, ports"></a> |
+
+| A miner's card (computer) | One card per miner (phone: swipe) |
+|:---:|:---:|
+| <a href="docs/interface-carte-mineur.jpg"><img src="docs/interface-carte-mineur.jpg" width="430" alt="Card of the miner Salon: temperature, mode, fans, and the list of connected miners"></a> | <a href="docs/interface-cartes-telephone.jpg"><img src="docs/interface-cartes-telephone.jpg" width="330" alt="On a phone: one card per miner (Salon, Garage, Bureau)"></a> |
 
 (Click an image to enlarge it.)
 
