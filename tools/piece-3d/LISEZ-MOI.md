@@ -31,3 +31,12 @@ silhouette identique, accord global 0,89, cibles rouges 0,95.
 
 `docs/piece/tour.webp` : 24 images (180° de rotation, la pièce est identique des deux côtés) rendues avec ce script ;
 `docs/piece/poster.webp` : la première image, affichée tout de suite.
+
+## La pièce qui tourne sur le site
+
+Le site ne montre pas des images calculées par Blender : `docs/piece/piece.js` dessine la pièce en 3D
+dans le navigateur (WebGL 2), à la cadence de l'écran, avec les mêmes cotes que ce modèle.
+
+- Le R vient de `docs/piece/r.js`, produit par `python exporter_r.py` (module `bpy`). À relancer si le R change.
+- `docs/piece/poster.webp` est l'image fixe (avant le chargement, ou sans 3D) : la pièce à son angle de départ, fond transparent.
+- Si les cotes changent dans `construire_piece.py`, les reporter dans `piece.js`.

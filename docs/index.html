@@ -235,7 +235,7 @@ body{overflow-x:clip}
 .float{position:absolute;inset:0}
 .float{animation:bob 7s ease-in-out infinite}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
-/* la pièce : tour de 180° rendu avec Blender (24 images dans une planche), tourne seule et se fait attraper à la souris ou au doigt */
+/* la pièce : dessinée en 3D par piece/piece.js à la cadence de l'écran, tourne seule et se fait attraper à la souris ou au doigt */
 .piece{position:absolute;inset:0;cursor:grab;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;filter:drop-shadow(0 16px 22px rgba(0,0,0,.38))}
 .piece:active{cursor:grabbing}
 .piece img,.piece canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
@@ -526,7 +526,7 @@ details.fold>summary{display:none}
         <a class="btn alt" href="#demo"><span class="fr">Essayer : miner un bloc</span><span class="en">Try it: mine a block</span></a>
       </div>
     </div>
-    <div class="coin"><div class="float"><div class="piece" id="piece" tabindex="0" role="img" aria-label="Pièce Radthal en 3D : un R bleu au centre d’un disque sombre, six cibles rouges, bordure bleue striée. Glissez pour la faire tourner."><img src="piece/poster.webp" width="384" height="384" alt="" decoding="async" fetchpriority="high"><canvas width="416" height="416" aria-hidden="true"></canvas></div></div></div>
+    <div class="coin"><div class="float"><div class="piece" id="piece" tabindex="0" role="img" aria-label="Pièce Radthal en 3D : un R bleu au centre d’un disque sombre, six cibles rouges, bordure bleue striée. Glissez pour la faire tourner."><img src="piece/poster.webp" width="384" height="384" alt="" decoding="async" fetchpriority="high"><canvas width="384" height="384" aria-hidden="true"></canvas></div></div></div>
   </div>
 
   <dl class="facts">
@@ -887,70 +887,6 @@ sudo docker compose up -d --build" data-target="cmd"><span class="fr">Copier</sp
       });
     })(cards[k]);
   }
-
-  /* la piece : une planche de 24 images (180 degres de rotation ; la piece est identique des deux cotes).
-     Elle tourne seule, se laisse attraper a la souris ou au doigt, et se commande aux fleches du clavier. */
-  (function(){
-  var piece=document.getElementById('piece');
-  if(piece&&piece.querySelector('canvas')&&!(navigator.connection&&navigator.connection.saveData)){
-    var cvs=piece.querySelector('canvas'),g=cvs.getContext('2d'),NF=24,COLS=6,sheet=new Image();
-    var ang=0,vel=0,drag=false,lastX=0,lastT=0,run=false,vis=true,auto=reduce?0:NF/7.5;
-    var frame=function(i,alpha){
-      var S=sheet.naturalWidth/COLS;
-      g.globalAlpha=alpha;
-      g.drawImage(sheet,(i%COLS)*S,Math.floor(i/COLS)*S,S,S,0,0,cvs.width,cvs.height);
-    };
-    var draw=function(){
-      var f=((ang%NF)+NF)%NF,i=Math.floor(f),k=f-i;
-      g.clearRect(0,0,cvs.width,cvs.height);
-      frame(i,1);
-      if(k>.03)frame((i+1)%NF,k);
-    };
-    var size=function(){
-      var w=Math.round(piece.clientWidth*Math.min(window.devicePixelRatio||1,2));
-      if(w>4&&w!==cvs.width){cvs.width=cvs.height=Math.min(w,sheet.naturalWidth/COLS|0||w);draw()}
-    };
-    var tick=function(t){
-      if(!run)return;
-      var dt=Math.min((t-lastT)/1000||0,.05);lastT=t;
-      if(!drag){
-        ang+=(vel+auto)*dt;
-        vel*=Math.exp(-2.6*dt);
-        if(Math.abs(vel)<.02)vel=0;
-      }
-      draw();
-      if(vis&&!document.hidden&&(drag||vel||auto))requestAnimationFrame(tick);else run=false;
-    };
-    var go=function(){if(!run&&vis&&!document.hidden){run=true;lastT=performance.now();requestAnimationFrame(tick)}};
-    sheet.onload=function(){
-      size();draw();piece.classList.add('live');
-      if('ResizeObserver' in window)new ResizeObserver(size).observe(piece);else window.addEventListener('resize',size);
-      if('IntersectionObserver' in window)new IntersectionObserver(function(e){vis=e[0].isIntersecting;if(vis)go()}).observe(piece);
-      document.addEventListener('visibilitychange',go);
-      go();
-    };
-    /* on charge la planche apres le reste de la page */
-    var charge=function(){sheet.src='piece/tour.webp'};
-    if(document.readyState==='complete')setTimeout(charge,200);else window.addEventListener('load',function(){setTimeout(charge,200)});
-    var perPx=function(){return NF/(piece.clientWidth*1.7)};
-    piece.addEventListener('pointerdown',function(ev){
-      if(ev.button>0)return;
-      drag=true;lastX=ev.clientX;vel=0;try{piece.setPointerCapture(ev.pointerId)}catch(e){}
-      go();
-    });
-    piece.addEventListener('pointermove',function(ev){
-      if(!drag)return;
-      var dx=ev.clientX-lastX;lastX=ev.clientX;
-      ang+=dx*perPx();
-      vel=dx*perPx()*60*.5+vel*.5;
-    });
-    var fin=function(){drag=false;go()};
-    piece.addEventListener('pointerup',fin);piece.addEventListener('pointercancel',fin);
-    piece.addEventListener('keydown',function(ev){
-      if(ev.key==='ArrowLeft'||ev.key==='ArrowRight'){ev.preventDefault();vel+=(ev.key==='ArrowRight'?1:-1)*NF/3;go()}
-    });
-  }
-  })();
 
   /* le fond : une chaine de blocs qui defile, un bloc "trouve" de temps en temps, des braises qui montent */
   var cv=document.getElementById('fx');
@@ -1583,5 +1519,7 @@ sudo docker compose up -d --build" data-target="cmd"><span class="fr">Copier</sp
 </script>
 <script data-goatcounter="https://radthal.goatcounter.com/count"
         async src="//gc.zgo.at/count.js"></script>
+<script src="piece/r.js" defer></script>
+<script src="piece/piece.js" defer></script>
 </body>
 </html>
