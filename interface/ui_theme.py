@@ -17,7 +17,7 @@ dans la page telle quelle (la page n'appelle aucun autre site : voir la politiqu
 
 CSS = r"""
 /* ===== Style commun (ui_theme.py) ===== */
-:root{--mu:#a3afc3;--tap:44px}
+:root{--mu:#a3afc3;--tap:44px;--rep:#2dd4bf}
 footer{color:#8a96ab;font-size:13px;padding-bottom:6px}
 /* rien en dessous de 12 px */
 .card .lab,th,.blk small,.blk em,.xbadge,.xpt,.xhead h3,.xio h4,.xdata small,.xl,.crow .l,.hashes,.hashes small,.mswipe,
@@ -36,7 +36,7 @@ label.chk{display:flex;align-items:center;gap:6px;min-height:var(--tap);cursor:p
 .mdots{gap:0}
 .mdots button,.mdots button.on{width:44px;height:44px;border-radius:0;background:transparent;display:grid;place-items:center}
 .mdots button::after{content:"";width:10px;height:10px;border-radius:50%;background:#4a5a7a}
-.mdots button.on::after{background:var(--acc)}
+.mdots button.on::after{background:var(--rep)}
 /* boutons a l'ecran : meme forme partout */
 button:focus-visible,a:focus-visible,summary:focus-visible,[role=button]:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
 

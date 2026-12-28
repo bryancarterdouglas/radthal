@@ -40,7 +40,7 @@ CSS = ("#rdt-hub{position:sticky;top:0;z-index:40;background:#0d1320;border-bott
        "#rdt-hub .wide{max-width:1040px;margin:0 auto;padding:6px 12px;display:flex;gap:4px;overflow-x:auto;white-space:nowrap}"
        "#rdt-hub .wide a{color:#a3afc3;text-decoration:none;padding:0 16px;min-height:44px;display:inline-flex;align-items:center;border-radius:999px;border:1px solid transparent}"
        "#rdt-hub .wide a:hover{color:#f2f4f8}"
-       "#rdt-hub .wide a.on{color:#f2f4f8;background:#161e2e;border-color:#2e3a50;box-shadow:inset 0 -2px 0 #ff7a2f}"
+       "#rdt-hub .wide a.on{color:#f2f4f8;background:#161e2e;border-color:#2e3a50;box-shadow:inset 0 -2px 0 #2dd4bf}"
        "#rdt-hub a:focus-visible,#rdt-hub summary:focus-visible{outline:2px solid #ffb25a;outline-offset:-2px}"
        "#rdt-hub .tabs{display:none}"
        "@media(max-width:720px){"
@@ -51,13 +51,13 @@ CSS = ("#rdt-hub{position:sticky;top:0;z-index:40;background:#0d1320;border-bott
        "color:#a3afc3;font:600 12px/1 Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;text-decoration:none;list-style:none;cursor:pointer;"
        "border-top:3px solid transparent;padding:0 2px}"
        "#rdt-hub .tabs summary::-webkit-details-marker{display:none}"
-       "#rdt-hub .tabs .on{color:#f2f4f8;border-top-color:#ff7a2f}#rdt-hub .tabs .on svg{color:#ff7a2f}"
+       "#rdt-hub .tabs .on{color:#f2f4f8;border-top-color:#2dd4bf}#rdt-hub .tabs .on svg{color:#2dd4bf}"
        "#rdt-hub .more{position:relative;flex:1 1 0;display:flex}#rdt-hub .more>summary{flex:1 1 0}"
        "#rdt-hub .more .menu{position:absolute;right:6px;bottom:calc(100% + 8px);min-width:260px;background:#161e2e;border:1px solid #2e3a50;border-radius:14px;"
        "padding:6px;box-shadow:0 12px 40px rgba(0,0,0,.6);display:grid;gap:2px}"
        "#rdt-hub .more .menu a{display:flex;flex-direction:column;gap:4px;padding:10px 12px;min-height:44px;border-radius:10px;color:#f2f4f8;text-decoration:none;font-size:15px}"
        "#rdt-hub .more .menu a small{font:400 12px/1.3 Inter,ui-sans-serif,system-ui,sans-serif;color:#a3afc3}"
-       "#rdt-hub .more .menu a.on{background:#2a1a12}"
+       "#rdt-hub .more .menu a.on{background:#0f2a2c}"
        "body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}}")
 
 
