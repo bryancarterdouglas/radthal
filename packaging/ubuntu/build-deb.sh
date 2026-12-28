@@ -28,9 +28,9 @@ done
 # images toutes faites ; si elles sont introuvables, le service compile ces dossiers sur l'ordinateur
 python3 "$HERE/make-compose.py" "$REPO/docker-compose.yml" "$ROOT/usr/share/radthal/docker-compose.yml" "$VERSION"
 cp "$REPO/Dockerfile" "$REPO/radthal.patch" "$ROOT/usr/share/radthal/build/node/"
-cp "$REPO"/interface/Dockerfile "$REPO"/interface/launcher.py "$REPO"/interface/hub.py "$REPO"/interface/init.py "$REPO"/interface/miner_info.py "$REPO"/interface/web_guard.py "$REPO"/interface/ui_*.py "$ROOT/usr/share/radthal/build/interface/"
+cp "$REPO"/interface/Dockerfile "$REPO"/interface/launcher.py "$REPO"/interface/hub.py "$REPO"/interface/init.py "$REPO"/interface/miner_info.py "$REPO"/interface/web_guard.py "$REPO"/interface/ui_*.py "$REPO"/interface/piece64.png "$REPO"/interface/piece144.webp "$REPO"/interface/piece.mp4 "$ROOT/usr/share/radthal/build/interface/"
 
-python3 - "$REPO/docs/logo-radthal.png" "$ROOT/usr/share/icons/hicolor" <<'PY'
+python3 - "$REPO/docs/piece/piece-face.png" "$ROOT/usr/share/icons/hicolor" <<'PY'
 import os, sys
 from PIL import Image
 img = Image.open(sys.argv[1]).convert("RGBA")
