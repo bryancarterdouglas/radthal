@@ -27,7 +27,11 @@ Tout est créé dans une **scène à part** ; rien n'est supprimé de ce qui exi
 `flat_variant(sc)` met la pièce de face, en couleurs unies, pour la comparer au logo `docs/logo-radthal.png` :
 silhouette identique, accord global 0,89, cibles rouges 0,95.
 
-## Ce que le site utilise
+## La pièce qui tourne sur le site
 
-`docs/piece/tour.webp` : 24 images (180° de rotation, la pièce est identique des deux côtés) rendues avec ce script ;
-`docs/piece/poster.webp` : la première image, affichée tout de suite.
+Le site montre un demi-tour rendu par Blender, à 120 images par seconde, dans `docs/piece/tour.mp4`
+(moitié gauche : la couleur, moitié droite : la transparence). `docs/piece/poster.webp` est la première
+image : elle s'affiche avant la vidéo, ou quand la vidéo n'est pas possible.
+
+- `python rendre_tour.py DOSSIER` rend les 480 images (plus d'une heure sans carte graphique).
+- `python assembler_video.py DOSSIER 1 120 ../../docs/piece/tour.mp4` fabrique la vidéo.
