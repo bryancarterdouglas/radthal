@@ -63,6 +63,7 @@ if _seed:
 import hashlib as _hashlib
 import ipaddress as _ipaddress
 import miner_info
+import ui_theme
 import web_guard
 _PEER_SALT = os.urandom(8).hex()                                    # change a chaque demarrage : le pseudo ne permet pas de retrouver l'adresse
 _ANIMALS = ["Renard", "Loup", "Lynx", "Hibou", "Castor", "Blaireau", "Chamois", "Marmotte",
@@ -1153,13 +1154,14 @@ _lock = threading.Lock()
 def build_state():
     try:
         secs, info = VIEWS.get(VIEW, view_dashboard)()
+        secs = ui_theme.arrange(VIEW, secs)
         tip = None
         for s in secs:
             if s.get("type") == "chain" and s["blocks"]:
                 tip = s["blocks"][-1]
         err = None
     except Exception as e:           # ne jamais planter la page
-        secs, info, tip, err = [note("err", "Erreur interne : %s" % e, "bad")], {}, None, str(e)
+        secs, info, tip, err = [note("err", ui_theme.friendly_error(e), "bad")], {}, None, str(e)
     return {"view": VIEW, "title": TITLES.get(VIEW, "Radthal"), "subtitle": SUBTITLES.get(VIEW, ""),
             "ok": bool(info), "now": time.time(), "error": err, "sections": secs}
 
@@ -1977,7 +1979,7 @@ def _words(h):
 
 
 def page():
-    return (_words(HTML).replace("__TITLE__", TITLES.get(VIEW, "Radthal")).replace("__VIEW__", VIEW).replace("__UIVER__", UI_VER)).encode("utf-8")
+    return ui_theme.apply(_words(HTML).replace("__TITLE__", TITLES.get(VIEW, "Radthal")).replace("__VIEW__", VIEW).replace("__UIVER__", UI_VER)).encode("utf-8")
 
 
 class H(web_guard.Guard, BaseHTTPRequestHandler):
