@@ -1,7 +1,12 @@
-# Pièce Radthal : modèle 3D complet (corps, rebord strié, face, fils de titane, perles, six cibles, R).
+# Pièce Radthal : modèle 3D complet (corps, rebord et face gravés au laser, perles, six cibles, R).
+# La gravure du R demande le module shapely (Blender ne le contient pas : python -m pip install shapely).
 # Fonctionne dans Blender 5.3 (connecteur) et dans le module bpy du bac à sable. Travaille dans une scène à part.
 import bpy, bmesh, math, re, random
-from mathutils import Vector
+import numpy as np
+import shapely
+from shapely.geometry import Polygon
+from shapely.geometry.polygon import orient
+from mathutils import Vector, geometry
 
 U = 0.01                                  # 1 unité du dessin SVG (256 x 256) = 0,01 unité Blender : rayon de la pièce 1,28
 R_OUT, R_FACE, R_PEARL = 1.24, 1.06, 0.94      # 1,24 = rayon du logo officiel (496 px sur 512)
@@ -95,13 +100,13 @@ def build_materials():
     n = nt.nodes.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value = 260.0; n.inputs["Detail"].default_value = 2.0
     bump = nt.nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.03; bump.inputs["Distance"].default_value = 0.002
     nt.links.new(n.outputs["Fac"], bump.inputs["Height"]); nt.links.new(bump.outputs["Normal"], b.inputs["Coat Normal"] if "Coat Normal" in b.inputs else b.inputs["Normal"])
+    # poli, sans vernis : un miroir parfait renvoyait les lampes en grands rectangles blancs qui effaçaient la gravure
+    sock(b, "Base Color", lin("#16396e")); sock(b, "Metallic", 1.0); sock(b, "Roughness", 0.16); sock(b, "Coat Weight", 0.0)
     M["fond"] = m
-    # fils : titane brossé
-    m = new_mat("RD_Titane", "#aab2bd", metal=1.0, rough=0.30, Anisotropic=0.5)
-    nt, b = m.node_tree, bsdf_of(m)
-    n = nt.nodes.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value = 500.0; n.inputs["Detail"].default_value = 3.0
-    r = ramp(nt, 0.22, 0.42); nt.links.new(n.outputs["Fac"], r.inputs["Value"]); nt.links.new(r.outputs["Result"], b.inputs["Roughness"])
-    M["titane"] = m
+    # sillons de la gravure : parois dans l'ombre, fond en métal mis à nu par le laser
+    M["sillon"] = new_mat("RD_Grav", "#8796b4", metal=1.0, rough=0.26)
+    M["sillon_fond"] = new_mat("RD_GravFond", "#eef3fa", metal=0.55, rough=0.42,
+                               Emission_Color=(0.55, 0.62, 0.75, 1.0), Emission_Strength=0.16)
     # perles : métal poli
     M["perle"] = new_mat("RD_Perle", "#b4b8bf", metal=0.55, rough=0.30, Coat_Weight=0.4, Coat_Roughness=0.08)
     # cibles : émail rouge + fond sombre
@@ -119,76 +124,186 @@ def build_materials():
     return M
 
 
-# ---------------------------------------------------------------- formes
-def lathe(bm, profile, N, grooves=None, groove_period=24, groove_mat=2):
-    """Révolution d'un profil (r, z, lisse, matière) autour de l'axe Z. grooves = (début, fin, profondeur) en indices de profil."""
-    rings = []
-    for idx, (r, z, *_rest) in enumerate(profile):
-        zoff = lambda j: 0.0
-        ring = []
-        if r < 1e-9:
-            ring = [bm.verts.new((0, 0, z))] * 1
-        else:
-            for j in range(N):
-                a = 2 * math.pi * j / N
-                zz = z
-                if grooves and idx in grooves["pts"]:
-                    k = grooves["pts"][idx]                       # facteur de profondeur de ce point (0 = plat)
-                    zz = z - math.copysign(1.0, z) * grooves["depth"] * k * (1.0 if j % groove_period == 0 else 0.0)
-                ring.append(bm.verts.new((r * math.cos(a), r * math.sin(a), zz)))
-        rings.append(ring)
-    faces = []
-    for i in range(len(profile) - 1):
-        smooth, mat = profile[i][2], profile[i][3]
-        A, B = rings[i], rings[i + 1]
-        for j in range(N):
-            jn = (j + 1) % N
-            try:
-                if len(A) == 1:
-                    f = bm.faces.new((A[0], B[j], B[jn]))
-                elif len(B) == 1:
-                    f = bm.faces.new((A[j], B[0], A[jn]))
-                else:
-                    f = bm.faces.new((A[j], B[j], B[jn], A[jn]))
-            except ValueError:
-                continue
-            f.smooth = smooth
-            f.material_index = mat
-            if grooves and i in grooves["segs"] and (j % groove_period == 0 or jn % groove_period == 0):
-                f.material_index = groove_mat
-            faces.append(f)
-    return faces
+# ---------------------------------------------------------------- gravure laser : sillons creusés dans la géométrie
+# Parois inclinées et fond plat. Cotes en unités Blender (rayon de la pièce : 1,24).
+P_FACE = {"haut": 0.0135, "fond": 0.0055, "prof": 0.0140}          # 120 rayons sur chaque face
+P_TOUR = {"haut": 0.0145, "fond": 0.0060, "prof": 0.0130}          # rebord et tranche
+AUTOUR = {"d": 0.033}                                              # trait autour du R : du bord du R au milieu du trait
+LETTRE = {"d": 0.0165, "haut": 0.0110, "fond": 0.0045, "prof": 0.0100}     # trait sur la lettre
+H_R, BISEAU = 0.024, 0.0022                                        # relief du R et chanfrein
+SILLON_MUR, SILLON_FOND = 2, 3                                     # cases de matière du corps
 
 
-def make_body(M, N=2880):
-    # demi-profil du haut, de l'axe vers l'extérieur ; (r, z, lisse, matière) ; matière 0 = bleu, 1 = fond sombre
-    top = [(0.0, Z_FACE), (1.04, Z_FACE),
-           (1.048, 0.082), (1.055, 0.095), (1.060, 0.0985),
-           (1.075, Z_TOP), (1.085, Z_TOP), (1.215, Z_TOP), (1.225, Z_TOP),
-           (1.232, Z_TOP), (1.238, 0.094), (1.240, 0.086), (1.240, 0.0)]
-    mats = [1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-    smooth = [False, True, True, True, True, False, False, False, False, True, True, True]
-    attr = [(smooth[i], mats[i]) for i in range(len(top) - 1)]
-    prof_top = [(r, z, *(attr[i] if i < len(attr) else (True, 0))) for i, (r, z) in enumerate(top)]
-    # strates : indices 5..8 = bande striée
-    grooves_top = {"pts": {5: 0.0, 6: 1.0, 7: 1.0, 8: 0.0}, "depth": 0.010, "segs": {5, 6, 7}}
-    # bas : profil miroir, parcouru dans l'autre sens (la matière et le lissage suivent le segment, pas le point)
-    nseg = len(top) - 1
-    rev = list(reversed(top))
-    prof_bot = [(r, -z, *(attr[nseg - 1 - p] if p < nseg else (True, 0))) for p, (r, z) in enumerate(rev)]
-    grooves_bot = {"pts": {nseg - k: v for k, v in grooves_top["pts"].items()}, "depth": 0.010, "segs": {nseg - 1 - k for k in grooves_top["segs"]}}
+def _boucles_r():
+    """Contour du R échantillonné finement : liste de boucles (la première est l'extérieur)."""
+    boucles = []
+    for spl in svg_curve(R_PATH, "RD_R_contour").splines:
+        pts, out = spl.bezier_points, []
+        for i in range(len(pts)):
+            a, b = pts[i], pts[(i + 1) % len(pts)]
+            if (a.handle_right - a.co).length < 1e-9 and (b.handle_left - b.co).length < 1e-9:
+                out.append((a.co.x, a.co.y))
+            else:
+                seg = geometry.interpolate_bezier(a.co, a.handle_right, b.handle_left, b.co, 24)
+                out.extend((p.x, p.y) for p in seg[:-1])
+        boucles.append(out)
+    boucles.sort(key=lambda c: -abs(Polygon(c).area))
+    return boucles
+
+
+def _poly_r():
+    b = _boucles_r()
+    return orient(Polygon(b[0], b[1:]).buffer(0), 1.0)
+
+
+def _anneaux(forme, pas=0.008):
+    """Toutes les boucles d'une forme shapely (éventuellement en plusieurs morceaux)."""
+    morceaux = getattr(forme, "geoms", [forme])
+    for p in morceaux:
+        if p.is_empty:
+            continue
+        for ring in [p.exterior, *p.interiors]:
+            pts = list(shapely.segmentize(ring, pas).coords)[:-1]
+            if len(pts) > 2:
+                yield pts
+
+
+class _Plan:
+    def __init__(self):
+        self.pts, self.aretes = [], []
+
+    def ligne(self, pts, fermee=False):
+        i0 = len(self.pts)
+        self.pts += [Vector(p) for p in pts]
+        self.aretes += [(i0 + k, i0 + k + 1) for k in range(len(pts) - 1)]
+        if fermee:
+            self.aretes.append((i0 + len(pts) - 1, i0))
+
+    def trianguler(self):
+        v, _e, f, *_ = geometry.delaunay_2d_cdt(self.pts, self.aretes, [], 0, 1e-7)
+        return np.array([(p.x, p.y) for p in v]), f
+
+
+def _trapeze(x, demi_haut, demi_fond):
+    return np.clip((demi_haut - np.abs(x)) / (demi_haut - demi_fond), 0.0, 1.0)
+
+
+def _face_r():
+    """Disque d'une face : 120 rayons creusés (un long, un court, tous les 3°) qui partent du trait autour du R."""
+    R = _poly_r(); bord = R.boundary
+    hw, bw, prof = P_FACE["haut"] / 2, P_FACE["fond"] / 2, P_FACE["prof"]
+    d0 = AUTOUR["d"]
+    rayons = [0.04, 0.10, 0.149, 0.19, 0.23, 0.28, 0.33, 0.379, 0.42, 0.47, 0.53, 0.59, 0.65, 0.71,
+              0.77, 0.83, 0.89, 0.95, 1.00, 1.020, 1.038, 1.042]
+    ouvert = math.radians(1.40)
+    plan = _Plan()
+    anneaux = []
+    for r in rayons:
+        a = min(hw / r, ouvert); b = a * bw / hw
+        anneaux.append([(r * math.cos(th), r * math.sin(th))
+                        for i in range(120) for th in (math.radians(3 * i) + k for k in (-a, -b, b, a))])
+    for ring in anneaux:
+        plan.ligne(ring, fermee=True)
+    for j in range(480):
+        debut = 0.149 if (j // 4) % 2 == 0 else 0.379
+        plan.ligne([anneaux[k][j] for k, r in enumerate(rayons) if r >= debut - 1e-9])
+    for s in (d0 - hw, d0 - bw, d0 + bw, d0 + hw):
+        for ring in _anneaux(R.buffer(s, quad_segs=12)):
+            plan.ligne(ring, fermee=True)
+    plan.ligne([(0.0, 0.0)])
+
+    def creux(xy):
+        x, y = xy[:, 0], xy[:, 1]
+        r = np.hypot(x, y); th = np.arctan2(y, x)
+        pas = math.radians(3.0)
+        i = np.round(th / pas).astype(int)
+        delta = th - i * pas
+        a = np.minimum(hw / np.maximum(r, 1e-6), ouvert); b = a * bw / hw
+        r0 = np.where(i % 2 == 0, 0.15, 0.38)
+        rayon = _trapeze(delta, a, b) * np.clip((r - r0) / 0.04, 0, 1) * np.clip((1.038 - r) / 0.018, 0, 1)
+        dist = shapely.distance(bord, shapely.points(xy))
+        dedans = shapely.contains_xy(R, x, y)
+        contour = _trapeze(dist - d0, hw, bw) * (r < 1.0)
+        c = np.where(dist >= d0, np.maximum(rayon, contour), contour)      # les rayons partent du trait
+        return np.where(dedans, 0.0, c)
+
+    xy, faces = plan.trianguler()
+    r = np.hypot(xy[:, 0], xy[:, 1])
+    z = np.where(r > 1.0405, Z_FACE - 0.0002, Z_FACE) - prof * creux(xy)
+    tris = np.array(faces)
+    centres = xy[tris].mean(axis=1)
+    garde = np.hypot(centres[:, 0], centres[:, 1]) < 1.0425
+    pc = creux(centres)
+    mats = np.where(pc < 0.04, 1, np.where(pc > 0.97, SILLON_FOND, SILLON_MUR))
+    return xy, z, tris[garde], mats[garde]
+
+
+def _angles_tour():
+    """Angles du rebord : 120 sillons (tous les 3°) et des points intermédiaires pour un cercle parfait."""
+    a = P_TOUR["haut"] / 2 / 1.17; b = P_TOUR["fond"] / 2 / 1.17
+    out = []
+    for i in range(120):
+        c = math.radians(3.0 * i)
+        out += [(c - a, 0, "mur"), (c - b, 1, "fond"), (c + b, 1, "mur"), (c + a, 0, "plat")]
+        debut, fin = c + a, c + math.radians(3.0) - a
+        n = max(1, int(round((fin - debut) / math.radians(0.2))))
+        out += [(debut + (fin - debut) * k / n, 0, "plat") for k in range(1, n)]
+    return out
+
+
+def _tour(bm):
+    s = math.sqrt(0.5)
+    haut = [  # (r, z, creusé, normale_r, normale_z, matière)
+        (1.040, Z_FACE, 0, 0, 1, 0), (1.048, 0.082, 0, 0, 1, 0), (1.055, 0.095, 0, 0, 1, 0), (1.060, 0.0985, 0, 0, 1, 0),
+        (1.070, Z_TOP, 0, 0, 1, 0), (1.077, Z_TOP, 0, 0, 1, 0), (1.090, Z_TOP, 1, 0, 1, 0), (1.150, Z_TOP, 1, 0, 1, 0),
+        (1.215, Z_TOP, 1, 0, 1, 0), (1.228, Z_TOP, 1, 0, 1, 0), (1.2345, 0.0985, 1, 0.38, 0.92, 0),
+        (1.2380, 0.095, 1, s, s, 0), (1.2395, 0.090, 1, 0.92, 0.38, 0), (1.240, 0.084, 1, 1, 0, 0), (1.240, 0.0, 1, 1, 0, 0)]
+    profil = haut + [(r, -z, k, nr, -nz, m) for r, z, k, nr, nz, m in reversed(haut[:-1])]
+    angles = _angles_tour()
+    prof = P_TOUR["prof"]
+    anneaux = []
+    for r, z, k, nr, nz, _m in profil:
+        anneaux.append([bm.verts.new(((r - prof * k * d * nr) * math.cos(th), (r - prof * k * d * nr) * math.sin(th),
+                                      z - prof * k * d * nz)) for th, d, _t in angles])
+    n = len(angles)
+    for p in range(len(profil) - 1):
+        A, B = anneaux[p], anneaux[p + 1]
+        creux = profil[p][2] or profil[p + 1][2]
+        for j in range(n):
+            jn = (j + 1) % n
+            typ = angles[j][2]
+            f = bm.faces.new((A[j], B[j], B[jn], A[jn]))
+            f.smooth = True
+            f.material_index = profil[p][5] if (not creux or typ == "plat") else (SILLON_FOND if typ == "fond" else SILLON_MUR)
+
+
+def make_body(M, N=None):
     mesh = bpy.data.meshes.new("RD_Corps")
     bm = bmesh.new()
-    lathe(bm, prof_top, N, grooves_top)
-    lathe(bm, prof_bot, N, grooves_bot)
+    xy, z, tris, mats = _face_r()
+    for retourne in (False, True):                           # face arrière : la face avant retournée de 180°
+        sx, sz = (-1.0, -1.0) if retourne else (1.0, 1.0)
+        vs = [bm.verts.new((sx * p[0], p[1], sz * h)) for p, h in zip(xy, z)]
+        for t, m in zip(tris, mats):
+            try:
+                f = bm.faces.new((vs[t[0]], vs[t[1]], vs[t[2]]))
+            except ValueError:
+                continue
+            f.material_index = int(m); f.smooth = True
+    for v in [v for v in bm.verts if not v.link_faces]:
+        bm.verts.remove(v)
+    _tour(bm)
     bm.normal_update()
-    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    for e in bm.edges:
+        if len(e.link_faces) == 2 and e.calc_face_angle(0.0) > math.radians(24):
+            e.smooth = False
     bm.to_mesh(mesh); bm.free()
-    mesh.materials.append(M["bleu"]); mesh.materials.append(M["fond"]); mesh.materials.append(M["titane"])
+    for m in (M["bleu"], M["fond"], M["sillon"], M["sillon_fond"]):
+        mesh.materials.append(m)
     return mesh
 
 
+# ---------------------------------------------------------------- tracé du R
 def svg_curve(d, name="RD_R"):
     """Convertit un tracé SVG (M L H V C Z en absolu) en courbe de Bézier Blender."""
     toks = re.findall(r"[MLHVCZ]|-?\d*\.?\d+(?:e-?\d+)?", d)
@@ -360,15 +475,10 @@ def cmp_mod(nt, modulo, equal):
 
 
 def build_face_group(M):
-    """Tout ce qui orne une face : 60 fils longs, 60 fils courts, 42 perles, 6 cibles (cible = disque sombre + anneau rouge + point rouge)."""
+    """Tout ce qui est posé sur une face : 42 perles et 6 cibles (cible = disque sombre + anneau rouge + point rouge)."""
     nt = gn_group("RD_Face")
     out = nt.nodes.new("NodeGroupOutput")
     zf = Z_FACE
-    # --- fil de titane (prisme à 8 faces, axe X, longueur 1)
-    cyl = G(nt, "GeometryNodeMeshCylinder", {"Vertices": 8, "Radius": 0.0019, "Depth": 1.0})
-    wire = setmat(nt, smooth(nt, transform(nt, cyl.outputs["Mesh"], rot=(0, math_pi / 2, 0))), M["titane"])
-    longs = ring_instances(nt, 60, 0.605, zf + 0.0010, 0.0, wire, scale=(0.91, 1, 1))
-    shorts = ring_instances(nt, 60, 0.720, zf + 0.0010, 3.0, wire, scale=(0.68, 1, 1))
     # --- perle (sphère aplatie)
     sph = G(nt, "GeometryNodeMeshUVSphere", {"Segments": 32, "Rings": 16, "Radius": 0.037})
     perle = setmat(nt, smooth(nt, transform(nt, sph.outputs["Mesh"], loc=(0, 0, 0.004), scale=(1, 1, 0.55))), M["perle"])
@@ -385,7 +495,7 @@ def build_face_group(M):
     dot_g = setmat(nt, smooth(nt, transform(nt, dot.outputs["Mesh"], loc=(0, 0, 0.009), scale=(1, 1, 0.6))), M["rouge"])
     cible = join(nt, [disc_g, ring_g, dot_g])
     targets = ring_instances(nt, 48, R_PEARL, zf, 0.0, cible, sel=cmp_mod(nt, 8, True))
-    res = join(nt, [longs, shorts, pearls, targets])
+    res = join(nt, [pearls, targets])
     L(nt, res, out.inputs[0])
     return nt
 
@@ -415,62 +525,50 @@ def build_dust_group(M, count=260, seed=7, box=((-2.9, -1.2, 0.15), (2.9, 4.2, 3
     return nt
 
 
-# ---------------------------------------------------------------- le R en relief (mesh construit à la main, précis)
-def r_mesh(M, height=0.024, bevel=0.0022):
-    from mathutils import geometry
-    cu = svg_curve(R_PATH)
-    contours = []
-    for spl in cu.splines:
-        pts = spl.bezier_points
-        out = []
-        n = len(pts)
-        for i in range(n):
-            a, b = pts[i], pts[(i + 1) % n]
-            straight = ((a.handle_right - a.co).length < 1e-9 and (b.handle_left - b.co).length < 1e-9)
-            if straight:
-                out.append(a.co.copy())
-            else:
-                seg = geometry.interpolate_bezier(a.co, a.handle_right, b.handle_left, b.co, 18)
-                out.extend(p.copy() for p in seg[:-1])
-        contours.append(out)
-    # le plus grand contour (aire) est l'extérieur
-    def area(c):
-        return 0.5 * sum(c[i].x * c[(i + 1) % len(c)].y - c[(i + 1) % len(c)].x * c[i].y for i in range(len(c)))
-    contours.sort(key=lambda c: -abs(area(c)))
-    outer = contours[0] if area(contours[0]) > 0 else list(reversed(contours[0]))
-    holes = [c if area(c) < 0 else list(reversed(c)) for c in contours[1:]]
-    polys = [outer] + holes
-    tris = geometry.tessellate_polygon([[tuple(p) for p in poly] for poly in polys])
-    flat = [p for poly in polys for p in poly]
+# ---------------------------------------------------------------- le R en relief et son trait gravé
+def r_mesh(M, height=H_R, bevel=BISEAU):
+    R = _poly_r(); bord = R.boundary
+    d, hw, bw, prof = LETTRE["d"], LETTRE["haut"] / 2, LETTRE["fond"] / 2, LETTRE["prof"]
+    plan = _Plan()
+    contours = [list(ring.coords)[:-1] for ring in [R.exterior, *R.interiors]]
+    for c in contours:
+        plan.ligne(c, fermee=True)
+    for s in (bevel, d - hw, d - bw, d + bw, d + hw):
+        for ring in _anneaux(R.buffer(-s, quad_segs=12)):
+            plan.ligne(ring, fermee=True)
+    xy, faces = plan.trianguler()
+    dist = shapely.distance(bord, shapely.points(xy))
+    z = np.where(dist < bevel, height - bevel + dist, height - prof * _trapeze(dist - d, hw, bw))
+    tris = np.array(faces)
+    centres = xy[tris].mean(axis=1)
+    garde = shapely.contains_xy(R, centres[:, 0], centres[:, 1])
+    ec = np.abs(shapely.distance(bord, shapely.points(centres)) - d)
+    mats = np.where(ec < bw, 2, np.where(ec < hw, 1, 0))
+
     bm = bmesh.new()
-    top = [bm.verts.new((p.x, p.y, height)) for p in flat]
-    bot = [bm.verts.new((p.x, p.y, 0.0)) for p in flat]
-    for (i, j, k) in tris:
-        bm.faces.new((top[i], top[j], top[k]))
-        bm.faces.new((bot[k], bot[j], bot[i]))
-    off = 0
-    for poly in polys:
-        n = len(poly)
-        for i in range(n):
-            a, b = off + i, off + (i + 1) % n
-            bm.faces.new((bot[a], bot[b], top[b], top[a]))
-        off += n
-    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-7)
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    # biseau sur le contour supérieur
-    edges = [e for e in bm.edges if len(e.link_faces) == 2 and all(abs(v.co.z - height) < 1e-7 for v in e.verts) and
-             abs(e.link_faces[0].normal.z) != abs(e.link_faces[1].normal.z)]
-    if edges and bevel > 0:
-        bmesh.ops.bevel(bm, geom=edges, offset=bevel, segments=2, profile=0.6, affect='EDGES')
-    for f in bm.faces:
-        f.smooth = True
+    vs = [bm.verts.new((p[0], p[1], h)) for p, h in zip(xy, z)]
+    for t, g, m in zip(tris, garde, mats):
+        if g:
+            f = bm.faces.new((vs[t[0]], vs[t[1]], vs[t[2]]))
+            f.material_index = int(m); f.smooth = True
+    for c in contours:                                        # les flancs de la lettre
+        bas = [bm.verts.new((x, y, 0.0)) for x, y in c]
+        haut = [bm.verts.new((x, y, height - bevel)) for x, y in c]
+        for i in range(len(c)):
+            j = (i + 1) % len(c)
+            f = bm.faces.new((bas[i], bas[j], haut[j], haut[i]))
+            f.smooth = True
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=2e-6)
+    for v in [v for v in bm.verts if not v.link_faces]:
+        bm.verts.remove(v)
+    bm.normal_update()
     for e in bm.edges:
-        if len(e.link_faces) == 2 and e.calc_face_angle(0.0) > math.radians(38):
+        if len(e.link_faces) == 2 and e.calc_face_angle(0.0) > math.radians(24):
             e.smooth = False
     me = bpy.data.meshes.new("RD_R")
     bm.to_mesh(me); bm.free()
-    me.materials.append(M["R"])
-    bpy.data.curves.remove(cu)
+    for m in (M["R"], M["sillon"], M["sillon_fond"]):
+        me.materials.append(m)
     return me
 
 
@@ -552,6 +650,14 @@ def build_scene(name="Radthal_Piece", mode="hero", res=1080, samples=96, yaw=-38
     emissive_card(col, "RD_Carte_Haut", (-1.4, -3.2, 6.0), tgt, (3.2, 0.5), "#fff4e5", 4.0)
     emissive_card(col, "RD_Carte_Gauche", (-5.6, -1.0, 1.6), tgt, (0.25, 3.0), "#cfe4ff", 4.0)
 
+    if mode == "sprite":
+        # pièce qui tourne : les grandes lampes de face éclairent sans se refléter, et la turquoise est adoucie
+        for o in col.objects:
+            if o.name.startswith(("RD_Remplissage_Face", "RD_Key", "RD_Kicker_Bleu")):
+                o.visible_glossy = False
+            elif o.name.startswith("RD_Rim_Turquoise"):
+                o.data.energy *= 0.3
+
     wd = bpy.data.worlds.new("RD_Monde"); wd.use_nodes = True
     bgn = [n for n in wd.node_tree.nodes if n.type == 'BACKGROUND'][0]
     bgn.inputs["Color"].default_value = lin("#070c18"); bgn.inputs["Strength"].default_value = 0.35
@@ -562,6 +668,11 @@ def build_scene(name="Radthal_Piece", mode="hero", res=1080, samples=96, yaw=-38
         fl = bpy.data.meshes.new("RD_Sol")
         bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=40); bm.to_mesh(fl); bm.free()
         fo = bpy.data.objects.new("RD_Sol", fl); col.objects.link(fo); fl.materials.append(M["sol"])
+        # la lampe turquoise n'éclaire pas le sol : son reflet y faisait une tache blanche en image large
+        sans_sol = bpy.data.collections.new("RD_SansSol"); sans_sol.objects.link(fo)
+        rim = [x for x in col.objects if x.name.startswith("RD_Rim_Turquoise")][0]
+        rim.light_linking.receiver_collection = sans_sol
+        sans_sol.collection_objects[0].light_linking.link_state = 'EXCLUDE'
         # halo turquoise derrière la pièce : disque à dégradé radial (maximum au centre, nul au bord)
         cc = bpy.data.meshes.new("RD_Halo")
         bm = bmesh.new(); bmesh.ops.create_circle(bm, cap_ends=True, cap_tris=False, segments=96, radius=3.3); bm.to_mesh(cc); bm.free()
