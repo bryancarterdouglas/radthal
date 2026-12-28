@@ -9,6 +9,8 @@ le nœud avec Docker, en arrière-plan et au démarrage de l'ordinateur.
 |---|---|
 | `src/radthal-app` | La fenêtre (GTK + WebKit) : menu à gauche, page à droite, sans barre d'adresse ni onglets. Fermer la fenêtre n'arrête **pas** le nœud. |
 | `src/radthal-stack` | Le moteur (lancé en root par le service) : télécharge les images, démarre / arrête les conteneurs, écrit son avancement dans `/run/radthal/status` et son journal dans `/run/radthal/log`. L'application l'appelle avec `pkexec` (demande du mot de passe) pour installer Docker, arrêter / relancer le nœud et copier les sauvegardes. |
+| `src/radthal-update` | Lancé en root par l'application (`pkexec`, mot de passe demandé) quand on clique sur « Installer » : télécharge la dernière version publiée sur GitHub, vérifie son empreinte SHA-256, puis l'installe avec `apt`. Aucune option, jamais de retour à une version plus ancienne. Journal : `/var/log/radthal-update.log`. |
+| `src/org.radthal.update.policy` | Le message de la fenêtre de mot de passe pour cette installation. |
 | `src/radthal.service` | Service systemd `radthal` (activé à l'installation). |
 | `src/radthal.env` | Réglages (`/etc/radthal/radthal.env`) : nœud de départ, version des images, `UI_BIND`, `PEER_NAMES`… |
 | `make-compose.py` | Génère le `docker-compose.yml` du paquet **à partir de celui du dépôt** (images toutes faites, sans `watch`) : une seule source de vérité. Il y ajoute le minage : un service `init` (crée le secret RPC de ckpool) et le service `ckpool`. |

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>Radthal</vendor>
+  <vendor_url>https://github.com/bryancarterdouglas/radthal</vendor_url>
+  <icon_name>radthal</icon_name>
+  <!-- Le message de la fenetre de mot de passe quand on clique sur « Installer » dans l'application. -->
+  <action id="org.radthal.update">
+    <description>Installer la nouvelle version de Radthal</description>
+    <message>Ton mot de passe est demandé pour installer la nouvelle version de Radthal.</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/radthal/radthal-update</annotate>
+  </action>
+</policyconfig>

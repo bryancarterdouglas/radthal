@@ -4,7 +4,8 @@
 
 Une fenetre avec un menu a gauche (noeud, tableau de bord, mempool, portefeuille, horodatage) et la page choisie a droite,
 sans barre d'adresse ni onglets. Le noeud lui-meme tourne en arriere-plan (service systemd "radthal", voir radthal-stack) :
-fermer la fenetre ne l'arrete pas.
+fermer la fenetre ne l'arrete pas. A l'ouverture (puis toutes les 6 heures), elle demande a GitHub s'il existe une version
+plus recente ; si oui, un bandeau propose de l'installer (voir radthal-update).
 
   radthal-app             ouvre la fenetre
   radthal-app --status    affiche l'etat du noeud dans le terminal (sans fenetre)
@@ -25,6 +26,9 @@ RUN_DIR = os.environ.get("RADTHAL_RUN", "/run/radthal")
 STACK = os.environ.get("RADTHAL_STACK", "/usr/lib/radthal/radthal-stack")
 HOST = os.environ.get("RADTHAL_HOST", "127.0.0.1")
 WEBSITE = "https://github.com/bryancarterdouglas/radthal"
+UPDATER = os.environ.get("RADTHAL_UPDATER", "/usr/lib/radthal/radthal-update")
+LATEST_URL = "https://api.github.com/repos/bryancarterdouglas/radthal/releases/latest"
+UPDATE_EVERY = 6 * 3600      # secondes entre deux verifications quand la fenetre reste ouverte
 PAGES = [                    # (cle, nom affiche, port) : les ports sont ceux de interface/launcher.py
     ("node", "Nœud", 3777),
     ("dashboard", "Tableau de bord", 3778),
@@ -158,6 +162,34 @@ def log_tail(n=80):
         return "(pas encore de journal : le service n'a pas démarré)"
 
 
+def parse_version(text):
+    m = re.fullmatch(r"v?(\d{1,5})\.(\d{1,5})\.(\d{1,5})", text or "")
+    return tuple(map(int, m.groups())) if m else None
+
+
+def newer_version(release, current):
+    """Numero de la version publiee si elle est plus recente que « current » ET que son paquet est deja joint ;
+    sinon None. release : la reponse de GitHub."""
+    if not isinstance(release, dict):
+        return None
+    tag = str(release.get("tag_name") or "")
+    new, old = parse_version(tag), parse_version(current)
+    if not tag.startswith("v") or not new or not old or new <= old:
+        return None
+    names = [a.get("name") for a in release.get("assets") or [] if isinstance(a, dict)]
+    return tag[1:] if "radthal_%s_all.deb" % tag[1:] in names else None
+
+
+def check_update():
+    """La version plus recente, ou None (a jour, ou pas d'internet : on ne derange pas la personne pour ca)."""
+    try:
+        req = urllib.request.Request(LATEST_URL, headers={"User-Agent": "Radthal", "Accept": "application/vnd.github+json"})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            return newer_version(json.load(r), VERSION)
+    except Exception:
+        return None
+
+
 # ------------------------------------------------------------------ fenetre
 
 CSS = b"""
@@ -176,6 +208,13 @@ window, .content { background: #0b1220; }
 .splash .text { color: #b8c4dc; font-size: 15px; }
 .splash button { padding: 8px 22px; }
 .splash button.accent { background: #ff7a2b; color: #ffffff; border: none; box-shadow: none; text-shadow: none; }
+.banner { background: #17233d; border-bottom: 2px solid #ff7a2b; padding: 10px 18px; }
+.banner label { color: #ffffff; font-size: 15px; }
+.banner button { background: transparent; border: 1px solid #3a4c74; box-shadow: none; text-shadow: none; padding: 6px 18px; }
+.banner button label { color: #dbe3f2; }
+.banner button.accent { background: #ff7a2b; border-color: #ff7a2b; }
+.banner button.accent label { color: #0b1220; font-weight: bold; }
+.banner button:disabled { opacity: 0.5; }
 """
 
 
@@ -215,6 +254,10 @@ def run_gui():
             self.busy = False
             self.running_since = None
             self.last_action = None
+            self.update_version = None        # version proposee par le bandeau
+            self.update_later = None          # version pour laquelle on a repondu « Plus tard »
+            self.update_busy = False
+            self.update_done = False
 
             root = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
             self.add(root)
@@ -264,16 +307,111 @@ def run_gui():
             root.pack_start(side, False, False, 0)
 
             # ---- contenu : l'ecran d'attente ou la page choisie
+            main = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+            self.banner = self.build_banner()
+            main.pack_start(self.banner, False, False, 0)
             self.stack = Gtk.Stack()
             self.stack.get_style_context().add_class("content")
-            root.pack_start(self.stack, True, True, 0)
+            main.pack_start(self.stack, True, True, 0)
+            root.pack_start(main, True, True, 0)
             self.stack.add_named(self.build_splash(), "splash")
 
             self.listbox.select_row(self.listbox.get_row_at_index(0))
             self.show_all()
             self.splash_action.hide()
+            self.banner.hide()
             self.refresh()
             GLib.timeout_add(2000, self.refresh)
+            self.look_for_update()
+            GLib.timeout_add_seconds(UPDATE_EVERY, self.look_for_update)
+
+        # ---------------- mise a jour de l'application
+        def build_banner(self):
+            box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+            box.get_style_context().add_class("banner")
+            self.banner_spinner = Gtk.Spinner()
+            self.banner_text = Gtk.Label(label="", xalign=0)
+            self.banner_text.set_line_wrap(True)
+            self.banner_later = Gtk.Button(label="Plus tard")
+            self.banner_later.connect("clicked", self.on_update_later)
+            self.banner_button = Gtk.Button(label="Installer")
+            self.banner_button.get_style_context().add_class("accent")
+            self.banner_button.connect("clicked", self.on_update_button)
+            box.pack_start(self.banner_spinner, False, False, 0)
+            box.pack_start(self.banner_text, True, True, 0)
+            box.pack_end(self.banner_button, False, False, 0)
+            box.pack_end(self.banner_later, False, False, 0)
+            return box
+
+        def look_for_update(self):
+            def work():
+                GLib.idle_add(self.on_update_found, check_update())
+            threading.Thread(target=work, daemon=True).start()
+            return True
+
+        def on_update_found(self, version):
+            if version and version != self.update_later and not self.update_busy and not self.update_done:
+                self.update_version = version
+                self.offer_update()
+            return False
+
+        def offer_update(self):
+            self.banner_text.set_text("Nouvelle version de Radthal : %s (tu as la %s)." % (self.update_version, VERSION))
+            self.banner_button.set_label("Installer")
+            self.banner_button.set_sensitive(True)
+            self.banner.show()
+            self.banner_later.show()
+            self.banner_spinner.stop()
+            self.banner_spinner.hide()
+
+        def on_update_later(self, button):
+            self.update_later = self.update_version
+            self.banner.hide()
+
+        def on_update_button(self, button):
+            if self.update_done:
+                self.restart_app()
+            elif not self.update_busy:
+                self.install_update()
+
+        def install_update(self):
+            self.update_busy = True
+            self.banner_text.set_text("Installation de la version %s en cours…" % self.update_version)
+            self.banner_button.set_sensitive(False)
+            self.banner_later.hide()
+            self.banner_spinner.show()
+            self.banner_spinner.start()
+
+            def work():
+                try:
+                    r = subprocess.run(["pkexec", UPDATER], capture_output=True, text=True, timeout=3600)
+                    rc, out = r.returncode, (r.stdout or "") + (r.stderr or "")
+                except Exception as e:
+                    rc, out = -1, str(e)
+                GLib.idle_add(finished, rc, out)
+
+            def finished(rc, out):
+                self.update_busy = False
+                if rc == 0:
+                    self.update_done = True
+                    self.banner_text.set_text("Mise à jour installée. Redémarre l'application pour l'utiliser.")
+                    self.banner_button.set_label("Redémarrer Radthal")
+                    self.banner_button.set_sensitive(True)
+                    self.banner_spinner.stop()
+                    self.banner_spinner.hide()
+                else:
+                    self.offer_update()
+                    if rc != 126:          # 126 = fenetre de mot de passe fermee
+                        self.info("La mise à jour n'a pas marché.\n\n%s\n\nTu peux aussi l'installer à la main : "
+                                  "%s/releases/latest" % (out.strip()[-600:], WEBSITE))
+                return False
+
+            threading.Thread(target=work, daemon=True).start()
+
+        def restart_app(self):
+            # la nouvelle fenetre s'ouvre une seconde apres la fermeture de celle-ci
+            subprocess.Popen(["/bin/sh", "-c", 'sleep 1; exec "$0"', os.path.abspath(sys.argv[0])], start_new_session=True)
+            self.get_application().quit()
 
         # ---------------- ecran d'attente
         def build_splash(self):

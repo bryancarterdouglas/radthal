@@ -12,10 +12,12 @@ SRC="$HERE/src"
 
 install -d "$ROOT/DEBIAN" "$ROOT/usr/bin" "$ROOT/usr/lib/radthal" "$ROOT/usr/lib/systemd/system" \
     "$ROOT/usr/share/radthal/build/node" "$ROOT/usr/share/radthal/build/interface" "$ROOT/etc/radthal" \
-    "$ROOT/usr/share/applications" "$ROOT/usr/share/doc/radthal"
+    "$ROOT/usr/share/applications" "$ROOT/usr/share/doc/radthal" "$ROOT/usr/share/polkit-1/actions"
 
 sed "s/@VERSION@/$VERSION/g" "$SRC/radthal-app" > "$ROOT/usr/bin/radthal-app"
 cp "$SRC/radthal-stack" "$ROOT/usr/lib/radthal/radthal-stack"
+cp "$SRC/radthal-update" "$ROOT/usr/lib/radthal/radthal-update"
+cp "$SRC/org.radthal.update.policy" "$ROOT/usr/share/polkit-1/actions/org.radthal.update.policy"
 cp "$SRC/radthal.service" "$ROOT/usr/lib/systemd/system/radthal.service"
 cp "$SRC/radthal.env" "$ROOT/etc/radthal/radthal.env"
 cp "$SRC/org.radthal.App.desktop" "$ROOT/usr/share/applications/org.radthal.App.desktop"
@@ -49,7 +51,7 @@ TXT
 
 find "$ROOT" -type d -exec chmod 755 {} +
 find "$ROOT" -type f -exec chmod 644 {} +
-chmod 755 "$ROOT/usr/bin/radthal-app" "$ROOT/usr/lib/radthal/radthal-stack" \
+chmod 755 "$ROOT/usr/bin/radthal-app" "$ROOT/usr/lib/radthal/radthal-stack" "$ROOT/usr/lib/radthal/radthal-update" \
     "$ROOT/DEBIAN/postinst" "$ROOT/DEBIAN/prerm" "$ROOT/DEBIAN/postrm"
 SIZE="$(du -sk --exclude=DEBIAN "$ROOT" | cut -f1)"
 echo "Installed-Size: $SIZE" >> "$ROOT/DEBIAN/control"
