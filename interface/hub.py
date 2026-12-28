@@ -19,23 +19,74 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import web_guard
 
-LABELS = {"node": "Nœud", "dashboard": "Tableau de bord", "mempool": "Mempool", "ckpool": "ckpool",
+LABELS = {"node": "Nœud", "dashboard": "Tableau de bord", "mempool": "Mempool", "ckpool": "Minage",
           "wallet": "Portefeuille", "stamp": "Horodatage"}
+SHORT = {"dashboard": "Tableau"}                                  # intitule court de la barre du bas (telephone)
+DESC = {"mempool": "Les transactions en attente", "stamp": "Prouver la date d'un document", "node": "L'état de ton nœud",
+        "dashboard": "La chaîne en direct", "ckpool": "Ton mineur et ton pool", "wallet": "Recevoir et envoyer des RDT"}
+MAIN = ("node", "dashboard", "ckpool", "wallet")                  # les 4 grands onglets du telephone ; le reste va dans « Plus »
+_I = {"node": '<rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 7h.01M7 17h.01"/>',
+      "dashboard": '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+      "ckpool": '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
+      "wallet": '<path d="M4 7a2 2 0 0 1 2-2h11v4"/><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M16 13.5h2.5"/>',
+      "mempool": '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+      "stamp": '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 14l2 2 4-4"/>',
+      "more": '<path d="M5 12h.01M12 12h.01M19 12h.01"/>'}
 MAX_BODY = 5 * 1024 * 1024          # une requete (message, certificat...) reste toujours petite
 KEEP = ("Content-Type", "Content-Disposition", "Cache-Control")      # en-tetes de la page recopies tels quels
 
-CSS = ("#rdt-hub{position:sticky;top:0;z-index:10;background:#0d1320;border-bottom:1px solid #2e3a50;"
-       "font:600 13px/1 Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}"
-       "#rdt-hub div{max-width:1040px;margin:0 auto;padding:8px 12px;display:flex;gap:4px;overflow-x:auto;white-space:nowrap}"
-       "#rdt-hub a{color:#96a2b4;text-decoration:none;padding:9px 14px;border-radius:999px;border:1px solid transparent}"
-       "#rdt-hub a:hover{color:#f2f4f8}"
-       "#rdt-hub a.on{color:#f2f4f8;background:#161e2e;border-color:#2e3a50;box-shadow:inset 0 -2px 0 #ff7a2f}")
+CSS = ("#rdt-hub{position:sticky;top:0;z-index:40;background:#0d1320;border-bottom:1px solid #2e3a50;"
+       "font:600 14px/1 Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}"
+       "#rdt-hub .wide{max-width:1040px;margin:0 auto;padding:6px 12px;display:flex;gap:4px;overflow-x:auto;white-space:nowrap}"
+       "#rdt-hub .wide a{color:#a3afc3;text-decoration:none;padding:0 16px;min-height:44px;display:inline-flex;align-items:center;border-radius:999px;border:1px solid transparent}"
+       "#rdt-hub .wide a:hover{color:#f2f4f8}"
+       "#rdt-hub .wide a.on{color:#f2f4f8;background:#161e2e;border-color:#2e3a50;box-shadow:inset 0 -2px 0 #2dd4bf}"
+       "#rdt-hub a:focus-visible,#rdt-hub summary:focus-visible{outline:2px solid #ffb25a;outline-offset:-2px}"
+       "#rdt-hub .tabs{display:none}"
+       "@media(max-width:720px){"
+       "#rdt-hub{position:fixed;top:auto;bottom:0;left:0;right:0;border-bottom:0;border-top:1px solid #2e3a50;padding-bottom:env(safe-area-inset-bottom)}"
+       "#rdt-hub .wide{display:none}"
+       "#rdt-hub .tabs{display:flex;max-width:560px;margin:0 auto}"
+       "#rdt-hub .tabs>a,#rdt-hub .tabs summary{flex:1 1 0;min-width:0;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;"
+       "color:#a3afc3;font:600 12px/1 Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;text-decoration:none;list-style:none;cursor:pointer;"
+       "border-top:3px solid transparent;padding:0 2px}"
+       "#rdt-hub .tabs summary::-webkit-details-marker{display:none}"
+       "#rdt-hub .tabs .on{color:#f2f4f8;border-top-color:#2dd4bf}#rdt-hub .tabs .on svg{color:#2dd4bf}"
+       "#rdt-hub .more{position:relative;flex:1 1 0;display:flex}#rdt-hub .more>summary{flex:1 1 0}"
+       "#rdt-hub .more .menu{position:absolute;right:6px;bottom:calc(100% + 8px);min-width:260px;background:#161e2e;border:1px solid #2e3a50;border-radius:14px;"
+       "padding:6px;box-shadow:0 12px 40px rgba(0,0,0,.6);display:grid;gap:2px}"
+       "#rdt-hub .more .menu a{display:flex;flex-direction:column;gap:4px;padding:10px 12px;min-height:44px;border-radius:10px;color:#f2f4f8;text-decoration:none;font-size:15px}"
+       "#rdt-hub .more .menu a small{font:400 12px/1.3 Inter,ui-sans-serif,system-ui,sans-serif;color:#a3afc3}"
+       "#rdt-hub .more .menu a.on{background:#0f2a2c}"
+       "body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}}")
+
+
+def _svg(key):
+    return ('<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" '
+            'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">%s</svg>' % _I[key])
+
+
+def _link(v, current, inner):
+    return '<a href="/p/%s/"%s>%s</a>' % (v, ' class="on" aria-current="page"' if v == current else "", inner)
 
 
 def nav_html(views, current):
-    links = "".join('<a href="/p/%s/"%s>%s</a>' % (v, ' class="on" aria-current="page"' if v == current else "", LABELS.get(v, v))
-                    for v in views)
-    return ('<style>%s</style><nav id="rdt-hub" aria-label="Pages Radthal"><div>%s</div></nav>' % (CSS, links)).encode("utf-8")
+    """Menu des pages : une barre en haut sur grand ecran ; sur telephone, une barre en bas (4 onglets + « Plus »)."""
+    wide = "".join(_link(v, current, LABELS.get(v, v)) for v in views)
+    main = [v for v in MAIN if v in views]
+    rest = [v for v in views if v not in main]
+    if len(views) <= 5:
+        main, rest = [v for v in views], []
+    else:
+        while len(main) < 4 and rest:
+            main.append(rest.pop(0))
+    tabs = "".join(_link(v, current, _svg(v if v in _I else "more") + SHORT.get(v, LABELS.get(v, v))) for v in main)
+    if rest:
+        items = "".join(_link(v, current, "%s<small>%s</small>" % (LABELS.get(v, v), DESC.get(v, ""))) for v in rest)
+        tabs += ('<details class="more"><summary%s>%sPlus</summary><div class="menu">%s</div></details>'
+                 % (' class="on"' if current in rest else "", _svg("more"), items))
+    return ('<style>%s</style><nav id="rdt-hub" aria-label="Pages Radthal"><div class="wide">%s</div><div class="tabs">%s</div></nav>'
+            % (CSS, wide, tabs)).encode("utf-8")
 
 
 def make_handler(views, ports, host="127.0.0.1"):

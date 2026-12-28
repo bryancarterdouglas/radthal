@@ -9,12 +9,13 @@
 <meta property="og:description" content="Radthal : une crypto-monnaie expérimentale pour le peuple, fork de Bitcoin Core : un nœud sur un ordinateur Linux ou un Raspberry Pi, du minage en solo, et un projet en développement, payer par radio. Aucune valeur, aucun marché, aucune promesse.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://bryancarterdouglas.github.io/radthal/">
-<meta property="og:image" content="https://bryancarterdouglas.github.io/radthal/logo-radthal.png">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://bryancarterdouglas.github.io/radthal/piece/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="logo-radthal.png" type="image/png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,600;6..96,700;6..96,800&family=IBM+Plex+Mono:wght@400;500;600&family=Public+Sans:wght@400;500;600;700&display=swap">
+<link rel="preload" href="polices/bodoni-moda.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="polices/public-sans.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 :root{
   /* Palette : la piece. Encre bleu nuit, anneau bleu, perles grises, six cibles rouges. */
@@ -231,23 +232,19 @@ body{overflow-x:clip}
 @keyframes arrive{from{opacity:0;transform:translateY(26px) scale(.8)}to{opacity:1;transform:none}}
 .coin::before{animation:glow 5s ease-in-out infinite}
 @keyframes glow{0%,100%{opacity:.75;transform:scale(1)}50%{opacity:1;transform:scale(1.1)}}
-.float,.tilt,.disc{position:absolute;inset:0;transform-style:preserve-3d}
+.float{position:absolute;inset:0}
 .float{animation:bob 7s ease-in-out infinite}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
-.tilt{transform:rotateY(calc(var(--tx,0) * 1deg)) rotateX(calc(var(--ty,0) * 1deg));transition:transform .25s ease-out}
-.disc{transform:rotateX(-5deg) rotateY(-16deg);animation:spin 15s cubic-bezier(.45,.05,.55,.95) infinite}
-@keyframes spin{0%{transform:rotateX(-5deg) rotateY(-24deg)}30%,45%{transform:rotateX(-3deg) rotateY(24deg)}80%{transform:rotateX(-5deg) rotateY(384deg)}100%{transform:rotateX(-5deg) rotateY(336deg)}}
-.face{position:absolute;inset:0;border-radius:50%;-webkit-backface-visibility:hidden;backface-visibility:hidden}
-.face.front{transform:translateZ(9px)}
-.face.rf{transform:translateZ(13px)}
-.face.back{transform:rotateY(180deg) translateZ(9px)}
-.face.rb{transform:rotateY(180deg) translateZ(13px)}
-.face svg{display:block;width:100%;height:100%}
-.facet{position:absolute;left:50%;top:50%;height:29.6px;margin-top:-14.8px;width:calc(var(--cs) * .02536 + .6px);margin-left:calc(var(--cs) * -.01268 - .3px);background:linear-gradient(90deg,#0055A4 calc(50% - .45px),#8d949d calc(50% - .45px) calc(50% + .45px),#0055A4 calc(50% + .45px));transform:rotateZ(calc(var(--i) * 3deg)) translateY(calc(var(--cs) * -.484375)) rotateX(90deg);-webkit-backface-visibility:hidden;backface-visibility:hidden}
-.wall{position:absolute;left:50%;top:50%;height:5.6px;margin-top:-2.8px;width:calc(var(--cs) * .04336 + .6px);margin-left:calc(var(--cs) * -.02168 - .3px);background:#00478c;transform:translateZ(calc(var(--z) * 1px)) rotateZ(calc(var(--i) * 6deg)) translateY(calc(var(--cs) * -.4140625)) rotateX(-90deg);-webkit-backface-visibility:hidden;backface-visibility:hidden}
-.shine{position:absolute;inset:0;border-radius:50%;pointer-events:none;mix-blend-mode:screen;
-  background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.34) 50%,transparent 62%) -160% 0/250% 100% no-repeat;animation:shine 7s ease-in-out infinite}
-@keyframes shine{0%,55%{background-position:-160% 0}85%,100%{background-position:160% 0}}
+/* la pièce : tour de 180° rendu avec Blender (24 images dans une planche), tourne seule et se fait attraper à la souris ou au doigt */
+.piece{position:absolute;inset:0;cursor:grab;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;filter:drop-shadow(0 16px 22px rgba(0,0,0,.38))}
+.piece:active{cursor:grabbing}
+.piece img,.piece canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.piece canvas{opacity:0;transition:opacity .35s}
+.piece.live canvas{opacity:1}
+.piece.live img{opacity:0;transition:opacity .35s .15s}
+.piece:focus-visible{outline:3px solid var(--acc2);outline-offset:6px;border-radius:50%}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]) .piece{filter:drop-shadow(0 14px 18px rgba(10,18,38,.24))}}
+:root[data-theme="light"] .piece{filter:drop-shadow(0 14px 18px rgba(10,18,38,.24))}
 
 /* barre de lecture : l'anneau rouge avance avec la page */
 header.top .prog{position:absolute;left:0;right:0;bottom:-1px;height:3px;pointer-events:none;background:linear-gradient(90deg,var(--blue) calc(var(--p,0) * 100%),transparent 0)}
@@ -392,6 +389,98 @@ button.lb-b:hover{background:var(--blue-deep);border-color:#fff}
   .dchain{grid-template-columns:1fr;gap:34px}
   .blk:not(:last-child)::after{top:auto;bottom:-35px;left:50%;right:auto;width:0;height:34px;border-top:0;border-left:2.5px dotted var(--pearl)}
 }
+
+/* ===== Refonte : identité Radthal (pièce bleue, cibles rouges) + ergonomie de l'appli (orange = ce qu'on touche) ===== */
+@font-face{font-family:'Bodoni Moda';font-style:normal;font-weight:400 900;font-display:swap;src:url(polices/bodoni-moda.woff2) format('woff2')}
+@font-face{font-family:'Public Sans';font-style:normal;font-weight:100 900;font-display:swap;src:url(polices/public-sans.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:400;font-display:swap;src:url(polices/ibm-plex-mono-400.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:500;font-display:swap;src:url(polices/ibm-plex-mono-500.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:600;font-display:swap;src:url(polices/ibm-plex-mono-600.woff2) format('woff2')}
+:root{--bg:#090d15;--surface:#121a2b;--surface-2:#1a2438;--line:#2a3750;--fg:#f2f4f8;--muted:#a3afc3;
+  --acc:#ff7a2f;--acc-ink:#1b0f06;--acc2:#ffb25a}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--acc:#c2410c;--acc-ink:#fff;--acc2:#9a3412}}
+:root[data-theme="light"]{--acc:#c2410c;--acc-ink:#fff;--acc2:#9a3412}
+a{color:var(--acc2)}
+:focus-visible{outline-color:var(--acc2)}
+section{scroll-margin-top:76px}
+.btn.main{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.btn.main:hover{filter:brightness(1.08)}
+.btn.alt,button.copy{color:var(--acc2);border-color:var(--acc2)}
+.btn.alt:hover,button.copy:hover{background:var(--surface-2)}
+.dbar .btn.main{background:var(--acc)}
+/* turquoise = les repères (comme dans l'appli des plans) : perles de section, rails, progression, section courante, état « valide » de la chaîne */
+:root{--rep:#2dd4bf}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--rep:#0f766e}}
+:root[data-theme="light"]{--rep:#0f766e}
+.pearls{background-image:radial-gradient(circle at 5px 5px,var(--rep) 2.2px,transparent 2.8px)}
+ol.rail li:not(:last-child)::before{background-image:radial-gradient(circle at 4px 4px,var(--rep) 2.2px,transparent 2.8px)}
+header.top .prog{background:linear-gradient(90deg,var(--rep) calc(var(--p,0) * 100%),transparent 0)}
+nav.menu a[aria-current="true"]{box-shadow:inset 0 -2px 0 var(--rep)}
+.blk:not(:last-child)::after{border-top-color:var(--rep)}
+.blk[data-state="ok"]{border-color:var(--rep);box-shadow:0 0 0 1px color-mix(in srgb,var(--rep) 40%,transparent),0 10px 30px -14px var(--glow)}
+.blk[data-state="ok"] .st,.blk .z,.dstatus[data-k="ok"]{color:var(--rep)}
+@media (max-width:860px){.blk:not(:last-child)::after{border-left-color:var(--rep)}}
+@media (max-width:640px){.tabbar .on{border-top-color:var(--rep)}.tabbar .on svg{color:var(--rep)}}
+.langs button[aria-pressed="true"],.snd[aria-pressed="true"]{background:var(--acc);color:var(--acc-ink)}
+.slogan .goal{display:inline-flex;align-items:center;min-height:44px}
+/* doigts : 44 px au moins */
+.brand{min-height:44px}
+nav.menu a{display:inline-flex;align-items:center;min-height:44px;padding:0 4px}
+nav.menu a[aria-current="true"]{color:var(--fg);box-shadow:inset 0 -2px 0 var(--acc)}
+.langs button{min-height:44px;min-width:48px}
+.snd{width:44px;height:44px}
+button.copy{min-height:44px;padding:0 18px}
+.blk input{min-height:44px}
+.blk .btn.sm,.dbar .btn{min-height:44px}
+.card .more{display:inline-flex;align-items:center;min-height:44px}
+footer .links a{display:inline-flex;align-items:center;min-height:44px}
+/* lisibilité : rien sous 12 px */
+.facts dt,.tag,.box .lab,.blk label,.blk dt,.blk .st,.rail .k{font-size:12.5px}
+.eyebrow{font-size:13px}
+/* haut de page : dégager la frise de blocs, puis tout compacter sur téléphone */
+.hero{padding-block:80px 40px}
+details.fold>summary{display:none}
+.tabbar{display:none}
+@media (max-width:860px){
+  .hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding-block:80px 24px}
+  .hero>div:first-child{display:contents}
+  .hero>div:first-child>*{grid-column:1/-1}
+  .hero h1{grid-column:1;grid-row:2;margin:2px 0 0;font-size:clamp(46px,14vw,84px)}
+  .coin{order:0;grid-column:2;grid-row:2;--cs:min(112px,27vw);justify-self:end;align-self:center;margin:0 12px 0 0}
+  .hero .eyebrow{grid-row:1}
+  .lede{font-size:17.5px;line-height:1.55}
+  .nope{margin:18px 0;padding:12px 14px}
+  .facts dd{font-size:15px}
+}
+@media (max-width:640px){
+  section{padding-block:40px 4px}
+  .sec-head:not(.seen) h2{letter-spacing:-.01em}
+  .sec-head{margin-bottom:22px}
+  .cta .btn{flex:1 1 100%}
+  /* barre du bas, comme dans l'appli : 3 destinations + « Plus » */
+  .tabbar{display:flex;position:fixed;z-index:40;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--bg) 94%,transparent);
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+  .tabbar>a,.tabbar summary{flex:1 1 0;min-width:0;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+    font:600 12px/1 var(--body);color:var(--muted);text-decoration:none;border-top:3px solid transparent;list-style:none;cursor:pointer;padding:0 2px}
+  .tabbar details{flex:1 1 0;min-width:0;position:relative}
+  .tabbar summary{width:100%}
+  .tabbar summary::-webkit-details-marker{display:none}
+  .tabbar .on{color:var(--fg);border-top-color:var(--acc)}
+  .tabbar .on svg{color:var(--acc)}
+  .tabbar .menu{position:absolute;right:6px;bottom:calc(100% + 8px);min-width:240px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:6px;
+    box-shadow:0 12px 40px rgba(0,0,0,.45);display:grid;gap:2px}
+  .tabbar .menu a{display:flex;align-items:center;min-height:48px;padding:0 14px;border-radius:10px;color:var(--fg);text-decoration:none;font:600 15px/1.2 var(--body)}
+  .tabbar .menu a.on{background:var(--surface-2)}
+  body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+  .vol{bottom:calc(76px + max(8px,env(safe-area-inset-bottom,0px)))}
+  header.top .bar{gap:10px}
+  /* rubriques longues repliées */
+  details.fold>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:0 16px;margin-bottom:14px;border:1px solid var(--line);border-radius:12px;
+    background:var(--surface);font:600 13px/1.3 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--fg);cursor:pointer;list-style:none}
+  details.fold>summary::-webkit-details-marker{display:none}
+  details.fold>summary::after{content:"";flex:none;width:9px;height:9px;border-right:2px solid var(--acc2);border-bottom:2px solid var(--acc2);transform:rotate(45deg);margin-right:4px;transition:transform .2s}
+  details.fold[open]>summary::after{transform:rotate(-135deg)}
+}
 </style>
 </head>
 <body>
@@ -423,7 +512,7 @@ button.lb-b:hover{background:var(--blue-deep);border-color:#fff}
       <p class="slogan"><span class="b"><span class="fr">Une monnaie du peuple.</span><span class="en">A currency of the people.</span></span>
         <span class="b"><span class="fr">Sans permission.</span><span class="en">No permission.</span></span>
         <a class="goal" href="#radio"><span class="fr">En développement : payer par radio</span><span class="en">In development: pay by radio</span></a></p>
-      <p class="fr lede">Une crypto-monnaie expérimentale, fork de Bitcoin Core, faite pour être vérifiée par n’importe qui : un nœud complet sur un ordinateur Linux ou un Raspberry Pi, un mineur domestique, des règles qu’on peut lire. Elle se construit avec ceux qui la font tourner.</p><p class="en lede">An experimental cryptocurrency, a Bitcoin Core fork, made for anyone to check: a full node on a Linux computer or a Raspberry Pi, a home miner, rules you can read. It is built with the people who run it.</p>
+      <p class="fr lede">Une monnaie numérique expérimentale qui reprend les règles de Bitcoin sur une chaîne toute neuve. Chez vous, sur un PC Linux ou un Raspberry Pi, vous pouvez en faire tourner une copie complète (un «&nbsp;nœud&nbsp;»), tout vérifier et même y miner. Elle se construit avec ceux qui la font tourner.</p><p class="en lede">An experimental digital currency that reuses Bitcoin’s rules on a brand-new chain. At home, on a Linux PC or a Raspberry Pi, you can run a full copy of it (a “node”), check everything and even mine on it. It is built with the people who run it.</p>
       <div class="nope" role="note">
         <span><i class="ring"></i><span class="fr">Aucune valeur</span><span class="en">No value</span></span>
         <span><i class="ring"></i><span class="fr">Aucun marché</span><span class="en">No market</span></span>
@@ -437,7 +526,7 @@ button.lb-b:hover{background:var(--blue-deep);border-color:#fff}
         <a class="btn alt" href="#demo"><span class="fr">Essayer : miner un bloc</span><span class="en">Try it: mine a block</span></a>
       </div>
     </div>
-    <div class="coin"><div class="float"><div class="tilt"><div class="disc"><i class="facet" style="--i:0"></i><i class="facet" style="--i:1"></i><i class="facet" style="--i:2"></i><i class="facet" style="--i:3"></i><i class="facet" style="--i:4"></i><i class="facet" style="--i:5"></i><i class="facet" style="--i:6"></i><i class="facet" style="--i:7"></i><i class="facet" style="--i:8"></i><i class="facet" style="--i:9"></i><i class="facet" style="--i:10"></i><i class="facet" style="--i:11"></i><i class="facet" style="--i:12"></i><i class="facet" style="--i:13"></i><i class="facet" style="--i:14"></i><i class="facet" style="--i:15"></i><i class="facet" style="--i:16"></i><i class="facet" style="--i:17"></i><i class="facet" style="--i:18"></i><i class="facet" style="--i:19"></i><i class="facet" style="--i:20"></i><i class="facet" style="--i:21"></i><i class="facet" style="--i:22"></i><i class="facet" style="--i:23"></i><i class="facet" style="--i:24"></i><i class="facet" style="--i:25"></i><i class="facet" style="--i:26"></i><i class="facet" style="--i:27"></i><i class="facet" style="--i:28"></i><i class="facet" style="--i:29"></i><i class="facet" style="--i:30"></i><i class="facet" style="--i:31"></i><i class="facet" style="--i:32"></i><i class="facet" style="--i:33"></i><i class="facet" style="--i:34"></i><i class="facet" style="--i:35"></i><i class="facet" style="--i:36"></i><i class="facet" style="--i:37"></i><i class="facet" style="--i:38"></i><i class="facet" style="--i:39"></i><i class="facet" style="--i:40"></i><i class="facet" style="--i:41"></i><i class="facet" style="--i:42"></i><i class="facet" style="--i:43"></i><i class="facet" style="--i:44"></i><i class="facet" style="--i:45"></i><i class="facet" style="--i:46"></i><i class="facet" style="--i:47"></i><i class="facet" style="--i:48"></i><i class="facet" style="--i:49"></i><i class="facet" style="--i:50"></i><i class="facet" style="--i:51"></i><i class="facet" style="--i:52"></i><i class="facet" style="--i:53"></i><i class="facet" style="--i:54"></i><i class="facet" style="--i:55"></i><i class="facet" style="--i:56"></i><i class="facet" style="--i:57"></i><i class="facet" style="--i:58"></i><i class="facet" style="--i:59"></i><i class="facet" style="--i:60"></i><i class="facet" style="--i:61"></i><i class="facet" style="--i:62"></i><i class="facet" style="--i:63"></i><i class="facet" style="--i:64"></i><i class="facet" style="--i:65"></i><i class="facet" style="--i:66"></i><i class="facet" style="--i:67"></i><i class="facet" style="--i:68"></i><i class="facet" style="--i:69"></i><i class="facet" style="--i:70"></i><i class="facet" style="--i:71"></i><i class="facet" style="--i:72"></i><i class="facet" style="--i:73"></i><i class="facet" style="--i:74"></i><i class="facet" style="--i:75"></i><i class="facet" style="--i:76"></i><i class="facet" style="--i:77"></i><i class="facet" style="--i:78"></i><i class="facet" style="--i:79"></i><i class="facet" style="--i:80"></i><i class="facet" style="--i:81"></i><i class="facet" style="--i:82"></i><i class="facet" style="--i:83"></i><i class="facet" style="--i:84"></i><i class="facet" style="--i:85"></i><i class="facet" style="--i:86"></i><i class="facet" style="--i:87"></i><i class="facet" style="--i:88"></i><i class="facet" style="--i:89"></i><i class="facet" style="--i:90"></i><i class="facet" style="--i:91"></i><i class="facet" style="--i:92"></i><i class="facet" style="--i:93"></i><i class="facet" style="--i:94"></i><i class="facet" style="--i:95"></i><i class="facet" style="--i:96"></i><i class="facet" style="--i:97"></i><i class="facet" style="--i:98"></i><i class="facet" style="--i:99"></i><i class="facet" style="--i:100"></i><i class="facet" style="--i:101"></i><i class="facet" style="--i:102"></i><i class="facet" style="--i:103"></i><i class="facet" style="--i:104"></i><i class="facet" style="--i:105"></i><i class="facet" style="--i:106"></i><i class="facet" style="--i:107"></i><i class="facet" style="--i:108"></i><i class="facet" style="--i:109"></i><i class="facet" style="--i:110"></i><i class="facet" style="--i:111"></i><i class="facet" style="--i:112"></i><i class="facet" style="--i:113"></i><i class="facet" style="--i:114"></i><i class="facet" style="--i:115"></i><i class="facet" style="--i:116"></i><i class="facet" style="--i:117"></i><i class="facet" style="--i:118"></i><i class="facet" style="--i:119"></i><i class="wall" style="--i:0;--z:11"></i><i class="wall" style="--i:1;--z:11"></i><i class="wall" style="--i:2;--z:11"></i><i class="wall" style="--i:3;--z:11"></i><i class="wall" style="--i:4;--z:11"></i><i class="wall" style="--i:5;--z:11"></i><i class="wall" style="--i:6;--z:11"></i><i class="wall" style="--i:7;--z:11"></i><i class="wall" style="--i:8;--z:11"></i><i class="wall" style="--i:9;--z:11"></i><i class="wall" style="--i:10;--z:11"></i><i class="wall" style="--i:11;--z:11"></i><i class="wall" style="--i:12;--z:11"></i><i class="wall" style="--i:13;--z:11"></i><i class="wall" style="--i:14;--z:11"></i><i class="wall" style="--i:15;--z:11"></i><i class="wall" style="--i:16;--z:11"></i><i class="wall" style="--i:17;--z:11"></i><i class="wall" style="--i:18;--z:11"></i><i class="wall" style="--i:19;--z:11"></i><i class="wall" style="--i:20;--z:11"></i><i class="wall" style="--i:21;--z:11"></i><i class="wall" style="--i:22;--z:11"></i><i class="wall" style="--i:23;--z:11"></i><i class="wall" style="--i:24;--z:11"></i><i class="wall" style="--i:25;--z:11"></i><i class="wall" style="--i:26;--z:11"></i><i class="wall" style="--i:27;--z:11"></i><i class="wall" style="--i:28;--z:11"></i><i class="wall" style="--i:29;--z:11"></i><i class="wall" style="--i:30;--z:11"></i><i class="wall" style="--i:31;--z:11"></i><i class="wall" style="--i:32;--z:11"></i><i class="wall" style="--i:33;--z:11"></i><i class="wall" style="--i:34;--z:11"></i><i class="wall" style="--i:35;--z:11"></i><i class="wall" style="--i:36;--z:11"></i><i class="wall" style="--i:37;--z:11"></i><i class="wall" style="--i:38;--z:11"></i><i class="wall" style="--i:39;--z:11"></i><i class="wall" style="--i:40;--z:11"></i><i class="wall" style="--i:41;--z:11"></i><i class="wall" style="--i:42;--z:11"></i><i class="wall" style="--i:43;--z:11"></i><i class="wall" style="--i:44;--z:11"></i><i class="wall" style="--i:45;--z:11"></i><i class="wall" style="--i:46;--z:11"></i><i class="wall" style="--i:47;--z:11"></i><i class="wall" style="--i:48;--z:11"></i><i class="wall" style="--i:49;--z:11"></i><i class="wall" style="--i:50;--z:11"></i><i class="wall" style="--i:51;--z:11"></i><i class="wall" style="--i:52;--z:11"></i><i class="wall" style="--i:53;--z:11"></i><i class="wall" style="--i:54;--z:11"></i><i class="wall" style="--i:55;--z:11"></i><i class="wall" style="--i:56;--z:11"></i><i class="wall" style="--i:57;--z:11"></i><i class="wall" style="--i:58;--z:11"></i><i class="wall" style="--i:59;--z:11"></i><i class="wall" style="--i:0;--z:-11"></i><i class="wall" style="--i:1;--z:-11"></i><i class="wall" style="--i:2;--z:-11"></i><i class="wall" style="--i:3;--z:-11"></i><i class="wall" style="--i:4;--z:-11"></i><i class="wall" style="--i:5;--z:-11"></i><i class="wall" style="--i:6;--z:-11"></i><i class="wall" style="--i:7;--z:-11"></i><i class="wall" style="--i:8;--z:-11"></i><i class="wall" style="--i:9;--z:-11"></i><i class="wall" style="--i:10;--z:-11"></i><i class="wall" style="--i:11;--z:-11"></i><i class="wall" style="--i:12;--z:-11"></i><i class="wall" style="--i:13;--z:-11"></i><i class="wall" style="--i:14;--z:-11"></i><i class="wall" style="--i:15;--z:-11"></i><i class="wall" style="--i:16;--z:-11"></i><i class="wall" style="--i:17;--z:-11"></i><i class="wall" style="--i:18;--z:-11"></i><i class="wall" style="--i:19;--z:-11"></i><i class="wall" style="--i:20;--z:-11"></i><i class="wall" style="--i:21;--z:-11"></i><i class="wall" style="--i:22;--z:-11"></i><i class="wall" style="--i:23;--z:-11"></i><i class="wall" style="--i:24;--z:-11"></i><i class="wall" style="--i:25;--z:-11"></i><i class="wall" style="--i:26;--z:-11"></i><i class="wall" style="--i:27;--z:-11"></i><i class="wall" style="--i:28;--z:-11"></i><i class="wall" style="--i:29;--z:-11"></i><i class="wall" style="--i:30;--z:-11"></i><i class="wall" style="--i:31;--z:-11"></i><i class="wall" style="--i:32;--z:-11"></i><i class="wall" style="--i:33;--z:-11"></i><i class="wall" style="--i:34;--z:-11"></i><i class="wall" style="--i:35;--z:-11"></i><i class="wall" style="--i:36;--z:-11"></i><i class="wall" style="--i:37;--z:-11"></i><i class="wall" style="--i:38;--z:-11"></i><i class="wall" style="--i:39;--z:-11"></i><i class="wall" style="--i:40;--z:-11"></i><i class="wall" style="--i:41;--z:-11"></i><i class="wall" style="--i:42;--z:-11"></i><i class="wall" style="--i:43;--z:-11"></i><i class="wall" style="--i:44;--z:-11"></i><i class="wall" style="--i:45;--z:-11"></i><i class="wall" style="--i:46;--z:-11"></i><i class="wall" style="--i:47;--z:-11"></i><i class="wall" style="--i:48;--z:-11"></i><i class="wall" style="--i:49;--z:-11"></i><i class="wall" style="--i:50;--z:-11"></i><i class="wall" style="--i:51;--z:-11"></i><i class="wall" style="--i:52;--z:-11"></i><i class="wall" style="--i:53;--z:-11"></i><i class="wall" style="--i:54;--z:-11"></i><i class="wall" style="--i:55;--z:-11"></i><i class="wall" style="--i:56;--z:-11"></i><i class="wall" style="--i:57;--z:-11"></i><i class="wall" style="--i:58;--z:-11"></i><i class="wall" style="--i:59;--z:-11"></i><div class="face back"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 256 256"><defs><linearGradient id="rdb-rimk" x1="0.1" y1="0" x2="0.9" y2="1"><stop offset="0" stop-color="#0055A4"/><stop offset="0.3" stop-color="#0055A4"/><stop offset="0.65" stop-color="#0055A4"/><stop offset="1" stop-color="#0055A4"/></linearGradient><radialGradient id="rdb-facek" cx="50%" cy="42%" r="70%"><stop offset="0" stop-color="#050b17"/><stop offset="0.55" stop-color="#050b17"/><stop offset="1" stop-color="#050b17"/></radialGradient><linearGradient id="rdb-lgk" gradientUnits="userSpaceOnUse" x1="0" y1="62" x2="0" y2="194"><stop offset="0" stop-color="#0055A4"/><stop offset="0.35" stop-color="#0055A4"/><stop offset="0.7" stop-color="#0055A4"/><stop offset="1" stop-color="#0055A4"/></linearGradient><radialGradient id="rdb-shinek" cx="30%" cy="22%" r="55%"><stop offset="0" stop-color="#fff" stop-opacity="0.28"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><filter id="rdb-shk" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.2"/></filter><clipPath id="rdb-clipk"><circle cx="128" cy="128" r="106"/></clipPath><path id="rdb-R" d="M75 77.13 88.2 78.3C88.49 93.4 88.49 108.5 88.49 123.75V130.2C88.49 145.45 88.49 160.55 88.2 175.36L75 176.67V181.66H126.9V176.67L113.41 175.36C112.97 160.4 112.97 145.3 112.97 129.91H120.01C131.3 129.91 134.82 135.77 136.87 147.79L141.12 168.02C142.59 179.9 150.07 183.86 163.55 183.86C170.88 183.86 174.99 183.13 181 181.66V176.67L167.95 175.8L163.41 151.75C160.91 137.24 155.64 129.03 136.43 126.53C159.59 123.02 167.66 111.73 167.66 99.7C167.66 82.26 153.58 72.14 127.93 72.14H75ZM113.41 77.71H121.62C136.43 77.71 144.2 85.63 144.2 100.14C144.2 113.49 137.9 124.48 121.48 124.48H112.97C112.97 107.62 112.97 92.52 113.41 77.71Z"/></defs><circle cx="128" cy="128" r="106" fill="url(#rdb-facek)"/><clipPath id="rdb-clip-rayons"><circle cx="128" cy="128" r="106"/></clipPath><g clip-path="url(#rdb-clip-rayons)"><path d="M128.00 113.00L128.00 22.00M129.99 90.05L133.55 22.15M129.57 113.08L139.08 22.58M133.94 90.47L144.58 23.31M131.12 113.33L150.04 24.32M137.84 91.29L155.43 25.61M132.64 113.73L160.76 27.19M141.62 92.52L165.99 29.04M134.10 114.30L171.11 31.16M145.25 94.14L176.12 33.55M135.50 115.01L181.00 36.20M148.70 96.13L185.73 39.10M136.82 115.86L190.31 42.24M151.91 98.47L194.71 45.62M138.04 116.85L198.93 49.23M154.87 101.13L202.95 53.05M139.15 117.96L206.77 57.07M157.53 104.09L210.38 61.29M140.14 119.18L213.76 65.69M159.87 107.30L216.90 70.27M140.99 120.50L219.80 75.00M161.86 110.75L222.45 79.88M141.70 121.90L224.84 84.89M163.48 114.38L226.96 90.01M142.27 123.36L228.81 95.24M164.71 118.16L230.39 100.57M142.67 124.88L231.68 105.96M165.53 122.06L232.69 111.42M142.92 126.43L233.42 116.92M165.95 126.01L233.85 122.45M143.00 128.00L234.00 128.00M165.95 129.99L233.85 133.55M142.92 129.57L233.42 139.08M165.53 133.94L232.69 144.58M142.67 131.12L231.68 150.04M164.71 137.84L230.39 155.43M142.27 132.64L228.81 160.76M163.48 141.62L226.96 165.99M141.70 134.10L224.84 171.11M161.86 145.25L222.45 176.12M140.99 135.50L219.80 181.00M159.87 148.70L216.90 185.73M140.14 136.82L213.76 190.31M157.53 151.91L210.38 194.71M139.15 138.04L206.77 198.93M154.87 154.87L202.95 202.95M138.04 139.15L198.93 206.77M151.91 157.53L194.71 210.38M136.82 140.14L190.31 213.76M148.70 159.87L185.73 216.90M135.50 140.99L181.00 219.80M145.25 161.86L176.12 222.45M134.10 141.70L171.11 224.84M141.62 163.48L165.99 226.96M132.64 142.27L160.76 228.81M137.84 164.71L155.43 230.39M131.12 142.67L150.04 231.68M133.94 165.53L144.58 232.69M129.57 142.92L139.08 233.42M129.99 165.95L133.55 233.85M128.00 143.00L128.00 234.00M126.01 165.95L122.45 233.85M126.43 142.92L116.92 233.42M122.06 165.53L111.42 232.69M124.88 142.67L105.96 231.68M118.16 164.71L100.57 230.39M123.36 142.27L95.24 228.81M114.38 163.48L90.01 226.96M121.90 141.70L84.89 224.84M110.75 161.86L79.88 222.45M120.50 140.99L75.00 219.80M107.30 159.87L70.27 216.90M119.18 140.14L65.69 213.76M104.09 157.53L61.29 210.38M117.96 139.15L57.07 206.77M101.13 154.87L53.05 202.95M116.85 138.04L49.23 198.93M98.47 151.91L45.62 194.71M115.86 136.82L42.24 190.31M96.13 148.70L39.10 185.73M115.01 135.50L36.20 181.00M94.14 145.25L33.55 176.12M114.30 134.10L31.16 171.11M92.52 141.62L29.04 165.99M113.73 132.64L27.19 160.76M91.29 137.84L25.61 155.43M113.33 131.12L24.32 150.04M90.47 133.94L23.31 144.58M113.08 129.57L22.58 139.08M90.05 129.99L22.15 133.55M113.00 128.00L22.00 128.00M90.05 126.01L22.15 122.45M113.08 126.43L22.58 116.92M90.47 122.06L23.31 111.42M113.33 124.88L24.32 105.96M91.29 118.16L25.61 100.57M113.73 123.36L27.19 95.24M92.52 114.38L29.04 90.01M114.30 121.90L31.16 84.89M94.14 110.75L33.55 79.88M115.01 120.50L36.20 75.00M96.13 107.30L39.10 70.27M115.86 119.18L42.24 65.69M98.47 104.09L45.62 61.29M116.85 117.96L49.23 57.07M101.13 101.13L53.05 53.05M117.96 116.85L57.07 49.23M104.09 98.47L61.29 45.62M119.18 115.86L65.69 42.24M107.30 96.13L70.27 39.10M120.50 115.01L75.00 36.20M110.75 94.14L79.88 33.55M121.90 114.30L84.89 31.16M114.38 92.52L90.01 29.04M123.36 113.73L95.24 27.19M118.16 91.29L100.57 25.61M124.88 113.33L105.96 24.32M122.06 90.47L111.42 23.31M126.43 113.08L116.92 22.58M126.01 90.05L122.45 22.15" fill="none" stroke="#8d949d" stroke-opacity=".78" stroke-width=".55"/></g><circle cx="128" cy="34" r="3.7" fill="#8F9195"/><circle cx="140.27" cy="34.8" r="3.7" fill="#8F9195"/><circle cx="152.33" cy="37.2" r="3.7" fill="#8F9195"/><circle cx="163.97" cy="41.16" r="3.7" fill="#8F9195"/><circle cx="175" cy="46.59" r="7.4" fill="#02122a" stroke="#EF4135" stroke-width="3.2"/><circle cx="175" cy="46.59" r="2.4" fill="#EF4135"/><circle cx="185.22" cy="53.42" r="3.7" fill="#8F9195"/><circle cx="194.47" cy="61.53" r="3.7" fill="#8F9195"/><circle cx="202.58" cy="70.78" r="3.7" fill="#8F9195"/><circle cx="209.41" cy="81" r="3.7" fill="#8F9195"/><circle cx="214.84" cy="92.03" r="3.7" fill="#8F9195"/><circle cx="218.8" cy="103.67" r="3.7" fill="#8F9195"/><circle cx="221.2" cy="115.73" r="3.7" fill="#8F9195"/><circle cx="222" cy="128" r="7.4" fill="#02122a" stroke="#EF4135" stroke-width="3.2"/><circle cx="222" cy="128" r="2.4" fill="#EF4135"/><circle cx="221.2" cy="140.27" r="3.7" fill="#8F9195"/><circle cx="218.8" cy="152.33" r="3.7" fill="#8F9195"/><circle cx="214.84" cy="163.97" r="3.7" fill="#8F9195"/><circle cx="209.41" cy="175" r="3.7" fill="#8F9195"/><circle cx="202.58" cy="185.22" r="3.7" fill="#8F9195"/><circle cx="194.47" cy="194.47" r="3.7" fill="#8F9195"/><circle cx="185.22" cy="202.58" r="3.7" fill="#8F9195"/><circle cx="175" cy="209.41" r="7.4" fill="#02122a" stroke="#EF4135" stroke-width="3.2"/><circle cx="175" cy="209.41" r="2.4" fill="#EF4135"/><circle cx="163.97" cy="214.84" r="3.7" fill="#8F9195"/><circle cx="152.33" cy="218.8" r="3.7" fill="#8F9195"/><circle cx="140.27" cy="221.2" r="3.7" fill="#8F9195"/><circle cx="128" cy="222" r="3.7" fill="#8F9195"/><circle cx="115.73" cy="221.2" r="3.7" fill="#8F9195"/><circle cx="103.67" cy="218.8" r="3.7" fill="#8F9195"/><circle cx="92.03" cy="214.84" r="3.7" fill="#8F9195"/><circle cx="81" cy="209.41" r="7.4" fill="#02122a" stroke="#EF4135" stroke-width="3.2"/><circle cx="81" cy="209.41" r="2.4" fill="#EF4135"/><circle cx="70.78" cy="202.58" r="3.7" fill="#8F9195"/><circle cx="61.53" cy="194.47" r="3.7" fill="#8F9195"/><circle cx="53.42" cy="185.22" r="3.7" fill="#8F9195"/><circle cx="46.59" cy="175" r="3.7" fill="#8F9195"/><circle cx="41.16" cy="163.97" r="3.7" fill="#8F9195"/><circle cx="37.2" cy="152.33" r="3.7" fill="#8F9195"/><circle cx="34.8" cy="140.27" r="3.7" fill="#8F9195"/><circle cx="34" cy="128" r="7.4" fill="#02122a" stroke="#EF4135" stroke-width="3.2"/><circle cx="34" cy="128" r="2.4" fill="#EF4135"/><circle cx="34.8" cy="115.73" r="3.7" fill="#8F9195"/><circle cx="37.2" cy="103.67" r="3.7" fill="#8F9195"/><circle cx="41.16" cy="92.03" r="3.7" fill="#8F9195"/><circle cx="46.59" cy="81" r="3.7" fill="#8F9195"/><circle cx="53.42" cy="70.78" r="3.7" fill="#8F9195"/><circle cx="61.53" cy="61.53" r="3.7" fill="#8F9195"/><circle cx="70.78" cy="53.42" r="3.7" fill="#8F9195"/><circle cx="81" cy="46.59" r="7.4" fill="#02122a" stroke="#EF4135" stroke-width="3.2"/><circle cx="81" cy="46.59" r="2.4" fill="#EF4135"/><circle cx="92.03" cy="41.16" r="3.7" fill="#8F9195"/><circle cx="103.67" cy="37.2" r="3.7" fill="#8F9195"/><circle cx="115.73" cy="34.8" r="3.7" fill="#8F9195"/><use href="#rdb-R" transform="translate(0 4)" fill="#000" fill-opacity="0.6" filter="url(#rdb-shk)"/><use href="#rdb-R" transform="translate(2.2 3)" fill="#003a75"/><use href="#rdb-R" fill="url(#rdb-lgk)"/></svg></div><div class="face rb"><svg viewBox="0 0 256 256" aria-hidden="true" focusable="false"><path fill="#0055A4" fill-rule="evenodd" d="M4 128a124 124 0 1 0 248 0a124 124 0 1 0-248 0ZM22 128a106 106 0 1 0 212 0a106 106 0 1 0-212 0Z"/><path d="M128.00 22.00L128.00 4.30M133.55 22.15L134.47 4.47M139.08 22.58L140.93 4.98M144.58 23.31L147.35 5.82M150.04 24.32L153.72 7.00M155.43 25.61L160.02 8.51M160.76 27.19L166.23 10.35M165.99 29.04L172.33 12.52M171.11 31.16L178.31 14.99M176.12 33.55L184.16 17.78M181.00 36.20L189.85 20.87M185.73 39.10L195.37 24.26M190.31 42.24L200.71 27.92M194.71 45.62L205.85 31.87M198.93 49.23L210.77 36.07M202.95 53.05L215.47 40.53M206.77 57.07L219.93 45.23M210.38 61.29L224.13 50.15M213.76 65.69L228.08 55.29M216.90 70.27L231.74 60.63M219.80 75.00L235.13 66.15M222.45 79.88L238.22 71.84M224.84 84.89L241.01 77.69M226.96 90.01L243.48 83.67M228.81 95.24L245.65 89.77M230.39 100.57L247.49 95.98M231.68 105.96L249.00 102.28M232.69 111.42L250.18 108.65M233.42 116.92L251.02 115.07M233.85 122.45L251.53 121.53M234.00 128.00L251.70 128.00M233.85 133.55L251.53 134.47M233.42 139.08L251.02 140.93M232.69 144.58L250.18 147.35M231.68 150.04L249.00 153.72M230.39 155.43L247.49 160.02M228.81 160.76L245.65 166.23M226.96 165.99L243.48 172.33M224.84 171.11L241.01 178.31M222.45 176.12L238.22 184.16M219.80 181.00L235.13 189.85M216.90 185.73L231.74 195.37M213.76 190.31L228.08 200.71M210.38 194.71L224.13 205.85M206.77 198.93L219.93 210.77M202.95 202.95L215.47 215.47M198.93 206.77L210.77 219.93M194.71 210.38L205.85 224.13M190.31 213.76L200.71 228.08M185.73 216.90L195.37 231.74M181.00 219.80L189.85 235.13M176.12 222.45L184.16 238.22M171.11 224.84L178.31 241.01M165.99 226.96L172.33 243.48M160.76 228.81L166.23 245.65M155.43 230.39L160.02 247.49M150.04 231.68L153.72 249.00M144.58 232.69L147.35 250.18M139.08 233.42L140.93 251.02M133.55 233.85L134.47 251.53M128.00 234.00L128.00 251.70M122.45 233.85L121.53 251.53M116.92 233.42L115.07 251.02M111.42 232.69L108.65 250.18M105.96 231.68L102.28 249.00M100.57 230.39L95.98 247.49M95.24 228.81L89.77 245.65M90.01 226.96L83.67 243.48M84.89 224.84L77.69 241.01M79.88 222.45L71.84 238.22M75.00 219.80L66.15 235.13M70.27 216.90L60.63 231.74M65.69 213.76L55.29 228.08M61.29 210.38L50.15 224.13M57.07 206.77L45.23 219.93M53.05 202.95L40.53 215.47M49.23 198.93L36.07 210.77M45.62 194.71L31.87 205.85M42.24 190.31L27.92 200.71M39.10 185.73L24.26 195.37M36.20 181.00L20.87 189.85M33.55 176.12L17.78 184.16M31.16 171.11L14.99 178.31M29.04 165.99L12.52 172.33M27.19 160.76L10.35 166.23M25.61 155.43L8.51 160.02M24.32 150.04L7.00 153.72M23.31 144.58L5.82 147.35M22.58 139.08L4.98 140.93M22.15 133.55L4.47 134.47M22.00 128.00L4.30 128.00M22.15 122.45L4.47 121.53M22.58 116.92L4.98 115.07M23.31 111.42L5.82 108.65M24.32 105.96L7.00 102.28M25.61 100.57L8.51 95.98M27.19 95.24L10.35 89.77M29.04 90.01L12.52 83.67M31.16 84.89L14.99 77.69M33.55 79.88L17.78 71.84M36.20 75.00L20.87 66.15M39.10 70.27L24.26 60.63M42.24 65.69L27.92 55.29M45.62 61.29L31.87 50.15M49.23 57.07L36.07 45.23M53.05 53.05L40.53 40.53M57.07 49.23L45.23 36.07M61.29 45.62L50.15 31.87M65.69 42.24L55.29 27.92M70.27 39.10L60.63 24.26M75.00 36.20L66.15 20.87M79.88 33.55L71.84 17.78M84.89 31.16L77.69 14.99M90.01 29.04L83.67 12.52M95.24 27.19L89.77 10.35M100.57 25.61L95.98 8.51M105.96 24.32L102.28 7.00M111.42 23.31L108.65 5.82M116.92 22.58L115.07 4.98M122.45 22.15L121.53 4.47" fill="none" stroke="#8d949d" stroke-width=".6"/></svg></div><div class="face front"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Logo Radthal : un R bleu sur une piece bleue au rebord en relief, des fils gris titane du centre jusqu’au bord, des perles grises et six cibles rouges" viewBox="0 0 256 256"><defs><linearGradient id="rdc-rimk" x1="0.1" y1="0" x2="0.9" y2="1"><stop offset="0" stop-color="#0055A4"/><stop offset="0.3" stop-color="#0055A4"/><stop offset="0.65" stop-color="#0055A4"/><stop offset="1" stop-color="#0055A4"/></linearGradient><radialGradient id="rdc-facek" cx="50%" cy="42%" r="70%"><stop offset="0" stop-color="#050b17"/><stop offset="0.55" stop-color="#050b17"/><stop offset="1" stop-color="#050b17"/></radialGradient><linearGradient id="rdc-lgk" gradientUnits="userSpaceOnUse" x1="0" y1="62" x2="0" y2="194"><stop offset="0" stop-color="#0055A4"/><stop offset="0.35" stop-color="#0055A4"/><stop offset="0.7" stop-color="#0055A4"/><stop offset="1" stop-color="#0055A4"/></linearGradient><radialGradient id="rdc-shinek" cx="30%" cy="22%" r="55%"><stop offset="0" stop-color="#fff" stop-opacity="0.28"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><filter id="rdc-shk" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.2"/></filter><clipPath id="rdc-clipk"><circle cx="128" cy="128" r="106"/></clipPath><path id="rdc-R" d="M75 77.13 88.2 78.3C88.49 93.4 88.49 108.5 88.49 123.75V130.2C88.49 145.45 88.49 160.55 88.2 175.36L75 176.67V181.66H126.9V176.67L113.41 175.36C112.97 160.4 112.97 145.3 112.97 129.91H120.01C131.3 129.91 134.82 135.77 136.87 147.79L141.12 168.02C142.59 179.9 150.07 183.86 163.55 183.86C170.88 183.86 174.99 183.13 181 181.66V176.67L167.95 175.8L163.41 151.75C160.91 137.24 155.64 129.03 136.43 126.53C159.59 123.02 167.66 111.73 167.66 99.7C167.66 82.26 153.58 72.14 127.93 72.14H75ZM113.41 77.71H121.62C136.43 77.71 144.2 85.63 144.2 100.14C144.2 113.49 137.9 124.48 121.48 124.48H112.97C112.97 107.62 112.97 92.52 113.41 77.71Z"/></defs><circle cx="128" cy="128" r="106" fill="url(#rdc-facek)"/><clipPath id="rdc-clip-rayons"><circle cx="128" cy="128" r="106"/></clipPath><g clip-path="url(#rdc-clip-rayons)"><path d="M128.00 113.00L128.00 22.00M129.99 90.05L133.55 22.15M129.57 113.08L139.08 22.58M133.94 90.47L144.58 23.31M131.12 113.33L150.04 24.32M137.84 91.29L155.43 25.61M132.64 113.73L160.76 27.19M141.62 92.52L165.99 29.04M134.10 114.30L171.11 31.16M145.25 94.14L176.12 33.55M135.50 115.01L181.00 36.20M148.70 96.13L185.73 39.10M136.82 115.86L190.31 42.24M151.91 98.47L194.71 45.62M138.04 116.85L198.93 49.23M154.87 101.13L202.95 53.05M139.15 117.96L206.77 57.07M157.53 104.09L210.38 61.29M140.14 119.18L213.76 65.69M159.87 107.30L216.90 70.27M140.99 120.50L219.80 75.00M161.86 110.75L222.45 79.88M141.70 121.90L224.84 84.89M163.48 114.38L226.96 90.01M142.27 123.36L228.81 95.24M164.71 118.16L230.39 100.57M142.67 124.88L231.68 105.96M165.53 122.06L232.69 111.42M142.92 126.43L233.42 116.92M165.95 126.01L233.85 122.45M143.00 128.00L234.00 128.00M165.95 129.99L233.85 133.55M142.92 129.57L233.42 139.08M165.53 133.94L232.69 144.58M142.67 131.12L231.68 150.04M164.71 137.84L230.39 155.43M142.27 132.64L228.81 160.76M163.48 141.62L226.96 165.99M141.70 134.10L224.84 171.11M161.86 145.25L222.45 176.12M140.99 135.50L219.80 181.00M159.87 148.70L216.90 185.73M140.14 136.82L213.76 190.31M157.53 151.91L210.38 194.71M139.15 138.04L206.77 198.93M154.87 154.87L202.95 202.95M138.04 139.15L198.93 206.77M151.91 157.53L194.71 210.38M136.82 140.14L190.31 213.76M148.70 159.87L185.73 216.90M135.50 140.99L181.00 219.80M145.25 161.86L176.12 222.45M134.10 141.70L171.11 224.84M141.62 163.48L165.99 226.96M132.64 142.27L160.76 228.81M137.84 164.71L155.43 230.39M131.12 142.67L150.04 231.68M133.94 165.53L144.58 232.69M129.57 142.92L139.08 233.42M129.99 165.95L133.55 233.85M128.00 143.00L128.00 234.00M126.01 165.95L122.45 233.85M126.43 142.92L116.92 233.42M122.06 165.53L111.42 232.69M124.88 142.67L105.96 231.68M118.16 164.71L100.57 230.39M123.36 142.27L95.24 228.81M114.38 163.48L90.01 226.96M121.90 141.70L84.89 224.84M110.75 161.86L79.88 222.45M120.50 140.99L75.00 219.80M107.30 159.87L70.27 216.90M119.18 140.14L65.69 213.76M104.09 157.53L61.29 210.38M117.96 139.15L57.07 206.77M101.13 154.87L53.05 202.95M116.85 138.04L49.23 198.93M98.47 151.91L45.62 194.71M115.86 136.82L42.24 190.31M96.13 148.70L39.10 185.73M115.01 135.50L36.20 181.00M94.14 145.25L33.55 176.12M114.30 134.10L31.16 171.11M92.52 141.62L29.04 165.99M113.73 132.64L27.19 160.76M91.29 137.84L25.61 155.43M113.33 131.12L24.32 150.04M90.47 133.94L23.31 144.58M113.08 129.57L22.58 139.08M90.05 129.99L22.15 133.55M113.00 128.00L22.00 128.00M90.05 126.01L22.15 122.45M113.08 126.43L22.58 116.92M90.47 122.06L23.31 111.42M113.33 124.88L24.32 105.96M91.29 118.16L25.61 100.57M113.73 123.36L27.19 95.24M92.52 114.38L29.04 90.01M114.30 121.90L31.16 84.89M94.14 110.75L33.55 79.88M115.01 120.50L36.20 75.00M96.13 107.30L39.10 70.27M115.86 119.18L42.24 65.69M98.47 104.09L45.62 61.29M116.85 117.96L49.23 57.07M101.13 101.13L53.05 53.05M117.96 116.85L57.07 49.23M104.09 98.47L61.29 45.62M119.18 115.86L65.69 42.24M107.30 96.13L70.27 39.10M120.50 115.01L75.00 36.20M110.75 94.14L79.88 33.55M121.90 114.30L84.89 31.16M114.38 92.52L90.01 29.04M123.36 113.73L95.24 27.19M118.16 91.29L100.57 25.61M124.88 113.33L105.96 24.32M122.06 90.47L111.42 23.31M126.43 113.08L116.92 22.58M126.01 90.05L122.45 22.15" fill="none" stroke="#8d949d" stroke-opacity=".78" stroke-width=".55"/></g><circle cx="128" cy="34" r="3.7" fill="#8F9195"/><circle cx="140.27" cy="34.8" r="3.7" fill="#8F9195"/><circle cx="152.33" cy="37.2" r="3.7" fill="#8F9195"/><circle cx="163.97" cy="41.16" r="3.7" fill="#8F9195"/><circle cx="175" cy="46.59" r="7.4" fill="#02122a" stroke="#EF4135" stroke-width="3.2"/><circle cx="175" cy="46.59" r="2.4" fill="#EF4135"/><circle cx="185.22" cy="53.42" r="3.7" fill="#8F9195"/><circle cx="194.47" cy="61.53" r="3.7" fill="#8F9195"/><circle cx="202.58" cy="70.78" r="3.7" fill="#8F9195"/><circle cx="209.41" cy="81" r="3.7" fill="#8F9195"/><circle cx="214.84" cy="92.03" r="3.7" fill="#8F9195"/><circle cx="218.8" cy="103.67" r="3.7" fill="#8F9195"/><circle cx="221.2" cy="115.73" r="3.7" fill="#8F9195"/><circle cx="222" cy="128" r="7.4" fill="#02122a" stroke="#EF4135" stroke-width="3.2"/><circle cx="222" cy="128" r="2.4" fill="#EF4135"/><circle cx="221.2" cy="140.27" r="3.7" fill="#8F9195"/><circle cx="218.8" cy="152.33" r="3.7" fill="#8F9195"/><circle cx="214.84" cy="163.97" r="3.7" fill="#8F9195"/><circle cx="209.41" cy="175" r="3.7" fill="#8F9195"/><circle cx="202.58" cy="185.22" r="3.7" fill="#8F9195"/><circle cx="194.47" cy="194.47" r="3.7" fill="#8F9195"/><circle cx="185.22" cy="202.58" r="3.7" fill="#8F9195"/><circle cx="175" cy="209.41" r="7.4" fill="#02122a" stroke="#EF4135" stroke-width="3.2"/><circle cx="175" cy="209.41" r="2.4" fill="#EF4135"/><circle cx="163.97" cy="214.84" r="3.7" fill="#8F9195"/><circle cx="152.33" cy="218.8" r="3.7" fill="#8F9195"/><circle cx="140.27" cy="221.2" r="3.7" fill="#8F9195"/><circle cx="128" cy="222" r="3.7" fill="#8F9195"/><circle cx="115.73" cy="221.2" r="3.7" fill="#8F9195"/><circle cx="103.67" cy="218.8" r="3.7" fill="#8F9195"/><circle cx="92.03" cy="214.84" r="3.7" fill="#8F9195"/><circle cx="81" cy="209.41" r="7.4" fill="#02122a" stroke="#EF4135" stroke-width="3.2"/><circle cx="81" cy="209.41" r="2.4" fill="#EF4135"/><circle cx="70.78" cy="202.58" r="3.7" fill="#8F9195"/><circle cx="61.53" cy="194.47" r="3.7" fill="#8F9195"/><circle cx="53.42" cy="185.22" r="3.7" fill="#8F9195"/><circle cx="46.59" cy="175" r="3.7" fill="#8F9195"/><circle cx="41.16" cy="163.97" r="3.7" fill="#8F9195"/><circle cx="37.2" cy="152.33" r="3.7" fill="#8F9195"/><circle cx="34.8" cy="140.27" r="3.7" fill="#8F9195"/><circle cx="34" cy="128" r="7.4" fill="#02122a" stroke="#EF4135" stroke-width="3.2"/><circle cx="34" cy="128" r="2.4" fill="#EF4135"/><circle cx="34.8" cy="115.73" r="3.7" fill="#8F9195"/><circle cx="37.2" cy="103.67" r="3.7" fill="#8F9195"/><circle cx="41.16" cy="92.03" r="3.7" fill="#8F9195"/><circle cx="46.59" cy="81" r="3.7" fill="#8F9195"/><circle cx="53.42" cy="70.78" r="3.7" fill="#8F9195"/><circle cx="61.53" cy="61.53" r="3.7" fill="#8F9195"/><circle cx="70.78" cy="53.42" r="3.7" fill="#8F9195"/><circle cx="81" cy="46.59" r="7.4" fill="#02122a" stroke="#EF4135" stroke-width="3.2"/><circle cx="81" cy="46.59" r="2.4" fill="#EF4135"/><circle cx="92.03" cy="41.16" r="3.7" fill="#8F9195"/><circle cx="103.67" cy="37.2" r="3.7" fill="#8F9195"/><circle cx="115.73" cy="34.8" r="3.7" fill="#8F9195"/><use href="#rdc-R" transform="translate(0 4)" fill="#000" fill-opacity="0.6" filter="url(#rdc-shk)"/><use href="#rdc-R" transform="translate(2.2 3)" fill="#003a75"/><use href="#rdc-R" fill="url(#rdc-lgk)"/></svg></div><div class="face rf"><svg viewBox="0 0 256 256" aria-hidden="true" focusable="false"><path fill="#0055A4" fill-rule="evenodd" d="M4 128a124 124 0 1 0 248 0a124 124 0 1 0-248 0ZM22 128a106 106 0 1 0 212 0a106 106 0 1 0-212 0Z"/><path d="M128.00 22.00L128.00 4.30M133.55 22.15L134.47 4.47M139.08 22.58L140.93 4.98M144.58 23.31L147.35 5.82M150.04 24.32L153.72 7.00M155.43 25.61L160.02 8.51M160.76 27.19L166.23 10.35M165.99 29.04L172.33 12.52M171.11 31.16L178.31 14.99M176.12 33.55L184.16 17.78M181.00 36.20L189.85 20.87M185.73 39.10L195.37 24.26M190.31 42.24L200.71 27.92M194.71 45.62L205.85 31.87M198.93 49.23L210.77 36.07M202.95 53.05L215.47 40.53M206.77 57.07L219.93 45.23M210.38 61.29L224.13 50.15M213.76 65.69L228.08 55.29M216.90 70.27L231.74 60.63M219.80 75.00L235.13 66.15M222.45 79.88L238.22 71.84M224.84 84.89L241.01 77.69M226.96 90.01L243.48 83.67M228.81 95.24L245.65 89.77M230.39 100.57L247.49 95.98M231.68 105.96L249.00 102.28M232.69 111.42L250.18 108.65M233.42 116.92L251.02 115.07M233.85 122.45L251.53 121.53M234.00 128.00L251.70 128.00M233.85 133.55L251.53 134.47M233.42 139.08L251.02 140.93M232.69 144.58L250.18 147.35M231.68 150.04L249.00 153.72M230.39 155.43L247.49 160.02M228.81 160.76L245.65 166.23M226.96 165.99L243.48 172.33M224.84 171.11L241.01 178.31M222.45 176.12L238.22 184.16M219.80 181.00L235.13 189.85M216.90 185.73L231.74 195.37M213.76 190.31L228.08 200.71M210.38 194.71L224.13 205.85M206.77 198.93L219.93 210.77M202.95 202.95L215.47 215.47M198.93 206.77L210.77 219.93M194.71 210.38L205.85 224.13M190.31 213.76L200.71 228.08M185.73 216.90L195.37 231.74M181.00 219.80L189.85 235.13M176.12 222.45L184.16 238.22M171.11 224.84L178.31 241.01M165.99 226.96L172.33 243.48M160.76 228.81L166.23 245.65M155.43 230.39L160.02 247.49M150.04 231.68L153.72 249.00M144.58 232.69L147.35 250.18M139.08 233.42L140.93 251.02M133.55 233.85L134.47 251.53M128.00 234.00L128.00 251.70M122.45 233.85L121.53 251.53M116.92 233.42L115.07 251.02M111.42 232.69L108.65 250.18M105.96 231.68L102.28 249.00M100.57 230.39L95.98 247.49M95.24 228.81L89.77 245.65M90.01 226.96L83.67 243.48M84.89 224.84L77.69 241.01M79.88 222.45L71.84 238.22M75.00 219.80L66.15 235.13M70.27 216.90L60.63 231.74M65.69 213.76L55.29 228.08M61.29 210.38L50.15 224.13M57.07 206.77L45.23 219.93M53.05 202.95L40.53 215.47M49.23 198.93L36.07 210.77M45.62 194.71L31.87 205.85M42.24 190.31L27.92 200.71M39.10 185.73L24.26 195.37M36.20 181.00L20.87 189.85M33.55 176.12L17.78 184.16M31.16 171.11L14.99 178.31M29.04 165.99L12.52 172.33M27.19 160.76L10.35 166.23M25.61 155.43L8.51 160.02M24.32 150.04L7.00 153.72M23.31 144.58L5.82 147.35M22.58 139.08L4.98 140.93M22.15 133.55L4.47 134.47M22.00 128.00L4.30 128.00M22.15 122.45L4.47 121.53M22.58 116.92L4.98 115.07M23.31 111.42L5.82 108.65M24.32 105.96L7.00 102.28M25.61 100.57L8.51 95.98M27.19 95.24L10.35 89.77M29.04 90.01L12.52 83.67M31.16 84.89L14.99 77.69M33.55 79.88L17.78 71.84M36.20 75.00L20.87 66.15M39.10 70.27L24.26 60.63M42.24 65.69L27.92 55.29M45.62 61.29L31.87 50.15M49.23 57.07L36.07 45.23M53.05 53.05L40.53 40.53M57.07 49.23L45.23 36.07M61.29 45.62L50.15 31.87M65.69 42.24L55.29 27.92M70.27 39.10L60.63 24.26M75.00 36.20L66.15 20.87M79.88 33.55L71.84 17.78M84.89 31.16L77.69 14.99M90.01 29.04L83.67 12.52M95.24 27.19L89.77 10.35M100.57 25.61L95.98 8.51M105.96 24.32L102.28 7.00M111.42 23.31L108.65 5.82M116.92 22.58L115.07 4.98M122.45 22.15L121.53 4.47" fill="none" stroke="#8d949d" stroke-width=".6"/></svg><div class="shine"></div></div></div></div></div></div>
+    <div class="coin"><div class="float"><div class="piece" id="piece" tabindex="0" role="img" aria-label="Pièce Radthal en 3D : un R bleu au centre d’un disque sombre, six cibles rouges, bordure bleue striée. Glissez pour la faire tourner."><img src="piece/poster.webp" width="384" height="384" alt="" decoding="async" fetchpriority="high"><canvas width="416" height="416" aria-hidden="true"></canvas></div></div></div>
   </div>
 
   <dl class="facts">
@@ -530,6 +619,7 @@ button.lb-b:hover{background:var(--blue-deep);border-color:#fff}
       <p class="fr">Le projet : qu’un paiement puisse circuler par radio quand Internet est coupé. Il est en développement et n’est pas encore disponible. Radthal reprend le format de transaction de Bitcoin, et des projets expérimentaux montrent que c’est faisable.</p><p class="en">The project: a payment that can travel over radio when the Internet is down. It is in development and not available yet. Radthal reuses Bitcoin’s transaction format, and experimental projects show it can be done.</p>
     </div>
     <div class="radiofig"><svg viewBox="0 0 960 222" aria-hidden="true" focusable="false"><circle class="rf-wv" cx="100" cy="66" r="16" style="animation-delay:0.0s"/><circle class="rf-wv" cx="100" cy="66" r="28" style="animation-delay:1.2s"/><circle class="rf-wv" cx="100" cy="66" r="40" style="animation-delay:2.4s"/><circle class="rf-wv" cx="330" cy="66" r="16" style="animation-delay:0.5s"/><circle class="rf-wv" cx="330" cy="66" r="28" style="animation-delay:1.7s"/><circle class="rf-wv" cx="330" cy="66" r="40" style="animation-delay:2.9s"/><circle class="rf-wv" cx="590" cy="66" r="16" style="animation-delay:1.0s"/><circle class="rf-wv" cx="590" cy="66" r="28" style="animation-delay:2.2s"/><circle class="rf-wv" cx="590" cy="66" r="40" style="animation-delay:3.4s"/><path class="rf-line" d="M100 66 L330 66 L590 66 L796 104"/><rect class="rf-sh" x="70" y="72" width="60" height="112" rx="12"/><line class="rf-sh" x1="90" y1="86" x2="110" y2="86"/><circle cx="100" cy="132" r="12" fill="none" stroke="var(--red)" stroke-width="3.5"/><circle class="rf-dot" cx="100" cy="132" r="3.5"/><path class="rf-sh" d="M330 74 L306 190 M330 74 L354 190 M315 150 L345 150 M321 118 L339 118 M296 190 L364 190"/><circle class="rf-dot" cx="330" cy="66" r="7"/><path class="rf-sh" d="M590 74 L566 190 M590 74 L614 190 M575 150 L605 150 M581 118 L599 118 M556 190 L624 190"/><circle class="rf-dot" cx="590" cy="66" r="7"/><rect class="rf-sh" x="796" y="104" width="124" height="86" rx="14"/><circle cx="858" cy="140" r="13" fill="none" stroke="var(--red)" stroke-width="3.5"/><circle class="rf-dot" cx="858" cy="140" r="3.5"/><circle cx="826" cy="175" r="3" fill="var(--pearl)"/><circle cx="840" cy="175" r="3" fill="var(--pearl)"/><circle cx="854" cy="175" r="3" fill="var(--pearl)"/><circle class="rf-pk" cx="100" cy="66" r="6" style="--dx:230px;--dy:0px;animation-delay:0.0s"/><circle class="rf-pk" cx="330" cy="66" r="6" style="--dx:260px;--dy:0px;animation-delay:1.5s"/><circle class="rf-pk" cx="590" cy="66" r="6" style="--dx:206px;--dy:38px;animation-delay:3.0s"/></svg></div>
+    <details class="fold" open><summary><span class="fr">Comment ça marcherait, et les limites</span><span class="en">How it could work, and the limits</span></summary>
     <ol class="hops">
       <li><span class="fr"><strong>Vous signez</strong> le paiement sur votre téléphone ou votre ordinateur, hors ligne. Une transaction simple fait quelques centaines d’octets.</span><span class="en"><strong>You sign</strong> the payment on your phone or computer, offline. A simple transaction is a few hundred bytes.</span></li>
       <li><span class="fr"><strong>Les relais LoRa</strong> se passent le message, découpé en petits paquets, sur une bande libre (868 MHz en Europe), de relais en relais.</span><span class="en"><strong>LoRa relays</strong> pass the message along, cut into small packets, on a free band (868 MHz in Europe), hop after hop.</span></li>
@@ -549,6 +639,7 @@ button.lb-b:hover{background:var(--blue-deep);border-color:#fff}
         </ul>
         <p class="note" style="margin-top:6px"><span class="fr">Exemples de matériel : pour un relais extérieur, le Heltec MeshTower V2 (relais LoRa solaire en 868 MHz, environ 10 km en vue directe selon le fabricant) ; pour la poche, un terminal LoRa comme l’Elecrow ThinkNode M9 (868 MHz, clavier, sans smartphone). Ces appareils transportent des messages : aucun n’a été testé avec Radthal, et il faudra un logiciel pour y faire passer des transactions.</span><span class="en">Example hardware: for an outdoor relay, the Heltec MeshTower V2 (solar LoRa relay on 868 MHz, about 10 km line of sight according to the maker); for the pocket, a LoRa terminal such as the Elecrow ThinkNode M9 (868 MHz, keyboard, no smartphone). These devices carry messages: none has been tested with Radthal, and software will be needed to pass transactions through them.</span></p></article>
     </div>
+    </details>
   </section>
 
   <section id="reseau">
@@ -556,6 +647,7 @@ button.lb-b:hover{background:var(--blue-deep);border-color:#fff}
       <h2><span class="fr">Le réseau en chiffres</span><span class="en">The network in numbers</span></h2>
       <p class="fr">Le fichier <code>radthal.patch</code> fait foi : il contient toutes les modifications par rapport à Bitcoin Core.</p><p class="en">The <code>radthal.patch</code> file is authoritative: it contains every change relative to Bitcoin Core.</p>
     </div>
+    <details class="fold" open><summary><span class="fr">Voir les 10 caractéristiques</span><span class="en">See all 10 specifications</span></summary>
     <dl class="spec">
       <dt><span class="fr">Base de code</span><span class="en">Code base</span></dt><dd>Bitcoin Core v31.1 + radthal.patch</dd>
       <dt><span class="fr">Minage</span><span class="en">Mining</span></dt><dd>SHA-256<small><span class="fr">Les ASIC Bitcoin fonctionnent.</span><span class="en">Bitcoin ASICs work.</span></small></dd>
@@ -568,6 +660,7 @@ button.lb-b:hover{background:var(--blue-deep);border-color:#fff}
       <dt><span class="fr">Bloc de genèse</span><span class="en">Genesis block</span></dt><dd><span class="fr">3 octobre 2026, 00:00 UTC</span><span class="en">October 3, 2026, 00:00 UTC</span><small>«&nbsp;Radthal 03/Oct/2026 premier bloc&nbsp;»</small></dd>
       <dt><span class="fr">Hash de la genèse</span><span class="en">Genesis hash</span></dt><dd id="gen">00000000abe4c97c4b0efb25e556acfe8d76ffb08d2bbbe5bc5694f90459c198</dd>
     </dl>
+    </details>
     <div class="row" style="margin-top:14px"><button class="copy" type="button" data-copy="00000000abe4c97c4b0efb25e556acfe8d76ffb08d2bbbe5bc5694f90459c198" data-target="gen"><span class="fr">Copier</span><span class="en">Copy</span></button>
       <span class="note" style="margin:0"><span class="fr">Sur votre nœud : <code>getblockhash 0</code> doit afficher ce hash. Sinon, vous n’êtes pas sur la bonne chaîne.</span><span class="en">On your node, <code>getblockhash 0</code> must print this hash. If not, you are not on the right chain.</span></span></div>
   </section>
@@ -575,6 +668,7 @@ button.lb-b:hover{background:var(--blue-deep);border-color:#fff}
   <section id="reperes">
     <div class="sec-head"><div class="pearls"></div>
       <h2><span class="fr">Les repères de la chaîne</span><span class="en">Milestones</span></h2></div>
+    <details class="fold" open><summary><span class="fr">Voir les repères (4)</span><span class="en">See the milestones (4)</span></summary>
     <ol class="rail">
       <li><div class="h">0</div><div class="k"><span class="fr">3 octobre 2026</span><span class="en">October 3, 2026</span></div>
         <p class="fr">Le bloc de genèse. Tout part de là.</p><p class="en">The genesis block. Everything starts here.</p></li>
@@ -587,6 +681,7 @@ button.lb-b:hover{background:var(--blue-deep);border-color:#fff}
         <p class="fr">La récompense par bloc est divisée par deux, comme sur Bitcoin.</p><p class="en">The reward per block is cut in half, as on Bitcoin.</p></li>
     </ol>
     <p class="note"><span class="fr">Entre ces repères, la difficulté est réajustée tous les 2&nbsp;016 blocs.</span><span class="en">Between these milestones, the difficulty readjusts every 2,016 blocks.</span></p>
+    </details>
   </section>
 
   <section id="participer">
@@ -627,11 +722,13 @@ sudo docker compose up -d --build" data-target="cmd"><span class="fr">Copier</sp
     <ul class="shots shots-two"><li><figure><button class="zoom" type="button"><img src="interface-carte-mineur.jpg" alt="Page ckpool : la carte du mineur Salon avec sa température, son mode et ses ventilateurs, et la liste des mineurs reliés" data-alt-fr="Page ckpool : la carte du mineur Salon avec sa température, son mode et ses ventilateurs, et la liste des mineurs reliés" data-alt-en="ckpool page: the card of the miner “Salon” with its temperature, mode and fans, and the list of connected miners" width="1600" height="769" loading="lazy"><span class="sr-only"><span class="fr">Agrandir l’image</span><span class="en">Enlarge the image</span></span></button><figcaption><span class="fr">Sur ordinateur : la carte du mineur (température, mode, ventilateurs) et la liste des mineurs reliés</span><span class="en">On a computer: the miner’s card (temperature, mode, fans) and the list of connected miners</span></figcaption></figure></li><li><figure><button class="zoom" type="button"><img src="interface-cartes-telephone.jpg" alt="Sur téléphone : trois écrans, une carte par mineur (Salon, Garage, Bureau)" data-alt-fr="Sur téléphone : trois écrans, une carte par mineur (Salon, Garage, Bureau)" data-alt-en="On a phone: three screens, one card per miner (Salon, Garage, Bureau)" width="1500" height="1120" loading="lazy"><span class="sr-only"><span class="fr">Agrandir l’image</span><span class="en">Enlarge the image</span></span></button><figcaption><span class="fr">Sur téléphone : une carte par mineur, on glisse pour passer de l’un à l’autre</span><span class="en">On a phone: one card per miner, swipe to go from one to the next</span></figcaption></figure></li></ul>
     <p class="note"><span class="fr">Mineurs d’exemple (Salon, Garage, Bureau) et chiffres de démonstration. Les ventilateurs qui tournent sont une illustration ; chez vous, la température, le mode et la vitesse des ventilateurs sont lus sur votre mineur, en lecture seule. Avalon : testé sur une Nano 3S. Antminer et Bitaxe : reconnus d’après la documentation publique de leur API, pas encore testés sur un vrai mineur (ils affichent la fréquence à la place du mode).</span><span class="en">Sample miners (Salon, Garage, Bureau) and demo numbers. The spinning fans are an illustration; on your setup, the temperature, mode and fan speed are read from your miner, read-only. Avalon: tested on a Nano 3S. Antminer and Bitaxe: recognised from the public documentation of their API, not yet tested on a real miner (they show the frequency instead of the mode).</span></p>
 
+    <details class="fold" open><summary><span class="fr">Sous Ubuntu et sous Umbrel (captures)</span><span class="en">On Ubuntu and on Umbrel (screenshots)</span></summary>
     <h3 class="shots-title"><span class="fr">Sous Ubuntu : l’application dans sa fenêtre</span><span class="en">On Ubuntu: the app in its own window</span></h3>
     <ul class="shots"><li><figure><button class="zoom" type="button"><img src="ubuntu-noeud.jpg" alt="Radthal sous Ubuntu : page du nœud" data-alt-fr="Radthal sous Ubuntu : page du nœud" data-alt-en="Radthal on Ubuntu: node page" width="1281" height="838" loading="lazy"><span class="sr-only"><span class="fr">Agrandir l’image</span><span class="en">Enlarge the image</span></span></button><figcaption><span class="fr">Le nœud : synchronisation, connexions, ports</span><span class="en">The node: sync, connections, ports</span></figcaption></figure></li><li><figure><button class="zoom" type="button"><img src="ubuntu-ckpool.jpg" alt="Radthal sous Ubuntu : page ckpool" data-alt-fr="Radthal sous Ubuntu : page ckpool" data-alt-en="Radthal on Ubuntu: ckpool page" width="1281" height="838" loading="lazy"><span class="sr-only"><span class="fr">Agrandir l’image</span><span class="en">Enlarge the image</span></span></button><figcaption><span class="fr">ckpool : le minage, dans la même fenêtre</span><span class="en">ckpool: mining, in the same window</span></figcaption></figure></li><li><figure><button class="zoom" type="button"><img src="ubuntu-portefeuille.jpg" alt="Radthal sous Ubuntu : portefeuille" data-alt-fr="Radthal sous Ubuntu : portefeuille" data-alt-en="Radthal on Ubuntu: wallet" width="1281" height="838" loading="lazy"><span class="sr-only"><span class="fr">Agrandir l’image</span><span class="en">Enlarge the image</span></span></button><figcaption><span class="fr">Le portefeuille : recevoir et envoyer des RDT</span><span class="en">The wallet: receive and send RDT</span></figcaption></figure></li></ul>
     <p class="note"><span class="fr">Captures d’un PC sous Ubuntu avec un nœud tout neuf : solde à zéro, adresse et QR code du portefeuille floutés.</span><span class="en">Screenshots of an Ubuntu PC with a brand-new node: zero balance, wallet address and QR code blurred.</span></p>
     <h3 class="shots-title"><span class="fr">Sous Umbrel : une icône, un clic</span><span class="en">On Umbrel: one icon, one click</span></h3>
     <ul class="shots shots-one"><li><figure><button class="zoom" type="button"><img src="umbrel-accueil.jpg" alt="Écran d’accueil d’Umbrel avec l’application Radthal" data-alt-fr="Écran d’accueil d’Umbrel avec l’application Radthal" data-alt-en="Umbrel home screen with the Radthal app" width="1400" height="727" loading="lazy"><span class="sr-only"><span class="fr">Agrandir l’image</span><span class="en">Enlarge the image</span></span></button><figcaption><span class="fr">L’application Radthal sur l’écran d’accueil d’Umbrel</span><span class="en">The Radthal app on the Umbrel home screen</span></figcaption></figure></li></ul>
+    </details>
   </section>
 
   <section id="transparence">
@@ -681,6 +778,22 @@ sudo docker compose up -d --build" data-target="cmd"><span class="fr">Copier</sp
   <p class="fr">Logiciel expérimental, sans garantie. Le code vient de <a href="https://github.com/bitcoin/bitcoin" target="_blank" rel="noopener">Bitcoin Core</a> (licence MIT) ; Radthal est publié sous licence MIT.</p><p class="en">Experimental software, no warranty. The code comes from <a href="https://github.com/bitcoin/bitcoin" target="_blank" rel="noopener">Bitcoin Core</a> (MIT license); Radthal is released under the MIT license.</p>
   <p class="fr">Statistiques de visite anonymes et sans cookie, mesurées avec <a href="https://www.goatcounter.com" target="_blank" rel="noopener">GoatCounter</a>.</p><p class="en">Anonymous, cookie-free visit statistics, measured with <a href="https://www.goatcounter.com" target="_blank" rel="noopener">GoatCounter</a>.</p>
 </div></footer>
+
+<nav class="tabbar" aria-label="Sections" id="tabbar">
+  <a href="#objectifs" data-s="objectifs"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg><span class="fr">Objectifs</span><span class="en">Goals</span></a>
+  <a href="#demo" data-s="demo"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/></svg><span class="fr">Essayer</span><span class="en">Try it</span></a>
+  <a href="#participer" data-s="participer"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 7h.01M7 17h.01"/></svg><span class="fr">Participer</span><span class="en">Join in</span></a>
+  <details class="more"><summary data-more><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg><span class="fr">Plus</span><span class="en">More</span></summary>
+    <div class="menu">
+      <a href="#peuple" data-s="peuple"><span class="fr">Une monnaie pour le peuple</span><span class="en">A currency for the people</span></a>
+      <a href="#radio" data-s="radio"><span class="fr">Radio</span><span class="en">Radio</span></a>
+      <a href="#reseau" data-s="reseau"><span class="fr">Le réseau en chiffres</span><span class="en">The network in numbers</span></a>
+      <a href="#reperes" data-s="reperes"><span class="fr">Les repères</span><span class="en">Milestones</span></a>
+      <a href="#captures" data-s="captures"><span class="fr">Captures d’écran</span><span class="en">Screenshots</span></a>
+      <a href="#transparence" data-s="transparence"><span class="fr">Transparence</span><span class="en">Transparency</span></a>
+      <a href="#limites" data-s="limites"><span class="fr">À savoir</span><span class="en">Good to know</span></a>
+    </div></details>
+</nav>
 
 <div class="vol" id="vol" role="group" aria-label="Volume" hidden>
   <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z" fill="currentColor" stroke="none"/><path d="M15.5 9a4 4 0 0 1 0 6"/></svg>
@@ -775,21 +888,69 @@ sudo docker compose up -d --build" data-target="cmd"><span class="fr">Copier</sp
     })(cards[k]);
   }
 
-  /* la piece suit un peu le pointeur (ordinateur seulement) */
-  var coin=document.querySelector('.coin');
-  if(coin&&!reduce&&window.matchMedia&&matchMedia('(hover:hover) and (pointer:fine)').matches){
-    var pend=false,px=0,py=0;
-    window.addEventListener('pointermove',function(ev){
-      px=ev.clientX;py=ev.clientY;
-      if(pend)return;
-      pend=true;
-      requestAnimationFrame(function(){
-        pend=false;
-        coin.style.setProperty('--tx',(((px/window.innerWidth)-.5)*16).toFixed(2));
-        coin.style.setProperty('--ty',(-((py/window.innerHeight)-.5)*12).toFixed(2));
-      });
-    },{passive:true});
+  /* la piece : une planche de 24 images (180 degres de rotation ; la piece est identique des deux cotes).
+     Elle tourne seule, se laisse attraper a la souris ou au doigt, et se commande aux fleches du clavier. */
+  (function(){
+  var piece=document.getElementById('piece');
+  if(piece&&piece.querySelector('canvas')&&!(navigator.connection&&navigator.connection.saveData)){
+    var cvs=piece.querySelector('canvas'),g=cvs.getContext('2d'),NF=24,COLS=6,sheet=new Image();
+    var ang=0,vel=0,drag=false,lastX=0,lastT=0,run=false,vis=true,auto=reduce?0:NF/7.5;
+    var frame=function(i,alpha){
+      var S=sheet.naturalWidth/COLS;
+      g.globalAlpha=alpha;
+      g.drawImage(sheet,(i%COLS)*S,Math.floor(i/COLS)*S,S,S,0,0,cvs.width,cvs.height);
+    };
+    var draw=function(){
+      var f=((ang%NF)+NF)%NF,i=Math.floor(f),k=f-i;
+      g.clearRect(0,0,cvs.width,cvs.height);
+      frame(i,1);
+      if(k>.03)frame((i+1)%NF,k);
+    };
+    var size=function(){
+      var w=Math.round(piece.clientWidth*Math.min(window.devicePixelRatio||1,2));
+      if(w>4&&w!==cvs.width){cvs.width=cvs.height=Math.min(w,sheet.naturalWidth/COLS|0||w);draw()}
+    };
+    var tick=function(t){
+      if(!run)return;
+      var dt=Math.min((t-lastT)/1000||0,.05);lastT=t;
+      if(!drag){
+        ang+=(vel+auto)*dt;
+        vel*=Math.exp(-2.6*dt);
+        if(Math.abs(vel)<.02)vel=0;
+      }
+      draw();
+      if(vis&&!document.hidden&&(drag||vel||auto))requestAnimationFrame(tick);else run=false;
+    };
+    var go=function(){if(!run&&vis&&!document.hidden){run=true;lastT=performance.now();requestAnimationFrame(tick)}};
+    sheet.onload=function(){
+      size();draw();piece.classList.add('live');
+      if('ResizeObserver' in window)new ResizeObserver(size).observe(piece);else window.addEventListener('resize',size);
+      if('IntersectionObserver' in window)new IntersectionObserver(function(e){vis=e[0].isIntersecting;if(vis)go()}).observe(piece);
+      document.addEventListener('visibilitychange',go);
+      go();
+    };
+    /* on charge la planche apres le reste de la page */
+    var charge=function(){sheet.src='piece/tour.webp'};
+    if(document.readyState==='complete')setTimeout(charge,200);else window.addEventListener('load',function(){setTimeout(charge,200)});
+    var perPx=function(){return NF/(piece.clientWidth*1.7)};
+    piece.addEventListener('pointerdown',function(ev){
+      if(ev.button>0)return;
+      drag=true;lastX=ev.clientX;vel=0;try{piece.setPointerCapture(ev.pointerId)}catch(e){}
+      go();
+    });
+    piece.addEventListener('pointermove',function(ev){
+      if(!drag)return;
+      var dx=ev.clientX-lastX;lastX=ev.clientX;
+      ang+=dx*perPx();
+      vel=dx*perPx()*60*.5+vel*.5;
+    });
+    var fin=function(){drag=false;go()};
+    piece.addEventListener('pointerup',fin);piece.addEventListener('pointercancel',fin);
+    piece.addEventListener('keydown',function(ev){
+      if(ev.key==='ArrowLeft'||ev.key==='ArrowRight'){ev.preventDefault();vel+=(ev.key==='ArrowRight'?1:-1)*NF/3;go()}
+    });
   }
+  })();
 
   /* le fond : une chaine de blocs qui defile, un bloc "trouve" de temps en temps, des braises qui montent */
   var cv=document.getElementById('fx');
@@ -1381,6 +1542,43 @@ sudo docker compose up -d --build" data-target="cmd"><span class="fr">Copier</sp
   if('MutationObserver' in window){new MutationObserver(label).observe(root,{attributes:true,attributeFilter:['data-lang']})}
   label();
   window.__radthalMusicState=function(){return {on:on,state:ctx&&ctx.state,t:ctx&&ctx.currentTime,gain:S&&S.g.master.gain.value,vol:vol}};
+})();
+
+/* ===== Refonte : rubriques repliées sur téléphone, section en cours dans les menus ===== */
+(function(){
+  var mq=window.matchMedia?window.matchMedia('(max-width:640px)'):{matches:false};
+  var folds=[].slice.call(document.querySelectorAll('details.fold'));
+  function auto(){folds.forEach(function(d){if(d.getAttribute('data-u'))return;d.open=!mq.matches})}
+  folds.forEach(function(d){var sm=d.querySelector('summary');if(sm)sm.addEventListener('click',function(){d.setAttribute('data-u','1')})});
+  auto();
+  if(mq.addEventListener)mq.addEventListener('change',auto);
+  // un lien vers une rubrique repliée doit l'ouvrir
+  document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a)return;
+    var t=document.getElementById(a.getAttribute('href').slice(1));if(!t)return;
+    var d=t.closest&&t.closest('details.fold');if(d)d.open=true;
+    var m=document.querySelector('.tabbar details.more');if(m&&m.contains(a))m.open=false});
+  // fermer « Plus » en touchant ailleurs
+  document.addEventListener('click',function(e){var m=document.querySelector('.tabbar details.more');if(m&&m.open&&!m.contains(e.target))m.open=false});
+  // section en cours
+  var ids=[].slice.call(document.querySelectorAll('main section')).map(function(x){return x.id});
+  var main=['objectifs','demo','participer'];
+  function mark(id){
+    [].forEach.call(document.querySelectorAll('.tabbar a[data-s],nav.menu a'),function(a){
+      var h=(a.getAttribute('data-s')||a.getAttribute('href').slice(1));
+      var on=h===id;a.classList.toggle('on',on&&!!a.getAttribute('data-s'));
+      if(a.closest('nav.menu')){if(on)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current')}
+    });
+    var more=document.querySelector('.tabbar summary[data-more]');if(more)more.classList.toggle('on',!!id&&main.indexOf(id)<0);
+  }
+  if('IntersectionObserver' in window){
+    var cur=null,vis={};
+    var io=new IntersectionObserver(function(es){es.forEach(function(en){vis[en.target.id]=en.isIntersecting?en.intersectionRatio:0});
+      var best=null,bv=0;ids.forEach(function(i){if((vis[i]||0)>bv){bv=vis[i];best=i}});
+      var top=document.documentElement.scrollTop||document.body.scrollTop;
+      if(top<200)best=null;
+      if(best!==cur){cur=best;mark(best)}},{rootMargin:'-20% 0px -45% 0px',threshold:[0,.05,.15,.3,.6,1]});
+    ids.forEach(function(i){var el=document.getElementById(i);if(el)io.observe(el)});
+  }
 })();
 </script>
 <script data-goatcounter="https://radthal.goatcounter.com/count"
