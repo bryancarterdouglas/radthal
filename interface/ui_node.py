@@ -26,6 +26,11 @@ PASSFILE = os.environ.get("PASSFILE", "/run/secrets/radthal_rpc_password")
 # Selon l'endroit ou tourne la page : "pi" (application Umbrel, Raspberry Pi) ou "pc" (Ubuntu, Docker).
 DEVICE = os.environ.get("DEVICE", "pi")
 DOWN_HINT = os.environ.get("DOWN_HINT", "dans Umbrel")          # ce qu'on conseille quand le noeud ne repond pas
+# application PC d'avant la 0.1.18 : elle ne dit pas sa version, et sa fenetre ne propose pas forcement la mise a jour
+OLD_PC_APP = "application Radthal" in os.environ.get("BACKUP_SHOW", "") and not os.environ.get("APP_VERSION")
+# prend toujours le paquet de la derniere version publiee
+APP_DOWNLOAD = ('wget -O /tmp/radthal.deb "$(wget -qO- https://api.github.com/repos/bryancarterdouglas/radthal/releases/latest'
+                ' | grep -o \'https://[^"]*_all\\.deb\' | head -n 1)"')
 DOWN_MSG = "Le nœud ne répond pas. Vérifie qu'il est démarré" + (" " + DOWN_HINT if DOWN_HINT else "") + "."
 WORDS = {                                                        # phrases de la page qui parlent de la machine
     "pi": {"__ONDEV__": "sur le Raspberry Pi", "__ONYOURDEV__": "sur ton Raspberry Pi",
@@ -1151,6 +1156,14 @@ _cache = {"t": 0.0, "data": None}
 _lock = threading.Lock()
 
 
+def old_app_notice():
+    return {"id": "app-maj", "type": "advice", "title": "Nouvelle version de l'application Radthal", "items": [
+        {"label": "1. Télécharger", "value": APP_DOWNLOAD, "copy": True},
+        {"label": "2. Installer", "value": "sudo apt install /tmp/radthal.deb", "copy": True}],
+        "warn": "Sur le PC où tourne Radthal : ouvre le Terminal (Ctrl + Alt + T), colle la première ligne, Entrée, "
+                "puis la seconde. Tes blocs et tes RDT sont gardés. Ce message disparaît après la mise à jour."}
+
+
 def build_state():
     try:
         secs, info = VIEWS.get(VIEW, view_dashboard)()
@@ -1162,6 +1175,8 @@ def build_state():
         err = None
     except Exception as e:           # ne jamais planter la page
         secs, info, tip, err = [note("err", ui_theme.friendly_error(e), "bad")], {}, None, str(e)
+    if OLD_PC_APP and VIEW in ("node", "dashboard"):
+        secs = [old_app_notice()] + secs
     return {"view": VIEW, "title": TITLES.get(VIEW, "Radthal"), "subtitle": SUBTITLES.get(VIEW, ""),
             "ok": bool(info), "now": time.time(), "error": err, "sections": secs}
 
@@ -1747,8 +1762,9 @@ R.fork=(rec,d)=>{
 };
 function copyTxt(v,b){
  const ok=()=>{b.textContent="Copié ✓";setTimeout(()=>b.textContent="Copier",1500);};
- if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(v).then(ok,()=>{});
- else{const t=$("textarea");t.value=v;document.body.append(t);t.select();try{document.execCommand("copy");ok();}catch(e){}t.remove();}
+ const old=()=>{const t=$("textarea");t.value=v;document.body.append(t);t.select();try{if(document.execCommand("copy"))ok();}catch(e){}t.remove();};
+ if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(v).then(ok,old);
+ else old();
 }
 R.advice=(rec,d)=>{
  if(!rec.el){rec.el=$("section","sec");rec.el.append($("h2","",d.title));rec.box=$("div","conn");rec.rows=[];
