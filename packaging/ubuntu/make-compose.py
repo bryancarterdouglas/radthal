@@ -3,7 +3,8 @@
 images toutes faites au lieu de la compilation, sans le service "watch" (il lit un fichier du depot),
 reglages adaptes a l'application, et le minage : un service "init" (secret RPC de ckpool) et le service "ckpool"
 (meme montage que l'application Umbrel Radthal : ckpool partage le reseau du noeud, le RPC reste sur 127.0.0.1).
-Usage : make-compose.py <docker-compose.yml du depot> <sortie>"""
+Usage : make-compose.py <docker-compose.yml du depot> <sortie> [version du paquet]"""
+import os
 import sys
 import yaml
 
@@ -18,6 +19,9 @@ node["command"] = [("-addnode=${SEED_NODE:-radthal-seed.duckdns.org:9333}" if st
                    for c in node["command"]]
 assert any("SEED_NODE:-" in str(c) for c in node["command"]), "ligne -addnode introuvable"
 env = ui["environment"]
+# la version du paquet est donnee aux pages : sans elle, elles savent que l'application est ancienne et le signalent
+env["APP_VERSION"] = (sys.argv[3] if len(sys.argv) > 3 else
+                      open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "VERSION"), encoding="utf-8").read().strip())
 env["DOWN_HINT"] = "(il démarre peut-être encore : attends une minute)"
 env["BACKUP_SHOW"] = "/data (ensuite : bouton « Copier mes sauvegardes » dans l'application Radthal)"
 env["STATE_SHOW"] = "/state (copiée aussi par le bouton « Copier mes sauvegardes » de l'application Radthal)"

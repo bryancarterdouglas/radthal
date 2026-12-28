@@ -214,6 +214,10 @@ class ComposeTest(unittest.TestCase):
     def test_services(self):
         self.assertEqual(list(self.c["services"]), ["init", "radthal", "ckpool", "interface"])
 
+    def test_pages_are_told_the_package_version(self):
+        with open(os.path.join(HERE, "VERSION"), encoding="utf-8") as f:
+            self.assertEqual(self.c["services"]["interface"]["environment"]["APP_VERSION"], f.read().strip())
+
     def test_ckpool_shares_the_node_network_and_cannot_write_the_secret(self):
         ck = self.c["services"]["ckpool"]
         self.assertEqual(ck["network_mode"], "service:radthal")
