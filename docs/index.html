@@ -12,9 +12,8 @@
 <meta property="og:image" content="https://bryancarterdouglas.github.io/radthal/logo-radthal.png">
 <meta name="twitter:card" content="summary">
 <link rel="icon" href="logo-radthal.png" type="image/png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,600;6..96,700;6..96,800&family=IBM+Plex+Mono:wght@400;500;600&family=Public+Sans:wght@400;500;600;700&display=swap">
+<link rel="preload" href="polices/bodoni-moda.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="polices/public-sans.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 :root{
   /* Palette : la piece. Encre bleu nuit, anneau bleu, perles grises, six cibles rouges. */
@@ -392,6 +391,85 @@ button.lb-b:hover{background:var(--blue-deep);border-color:#fff}
   .dchain{grid-template-columns:1fr;gap:34px}
   .blk:not(:last-child)::after{top:auto;bottom:-35px;left:50%;right:auto;width:0;height:34px;border-top:0;border-left:2.5px dotted var(--pearl)}
 }
+
+/* ===== Refonte : identité Radthal (pièce bleue, cibles rouges) + ergonomie de l'appli (orange = ce qu'on touche) ===== */
+@font-face{font-family:'Bodoni Moda';font-style:normal;font-weight:400 900;font-display:swap;src:url(polices/bodoni-moda.woff2) format('woff2')}
+@font-face{font-family:'Public Sans';font-style:normal;font-weight:100 900;font-display:swap;src:url(polices/public-sans.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:400;font-display:swap;src:url(polices/ibm-plex-mono-400.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:500;font-display:swap;src:url(polices/ibm-plex-mono-500.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:600;font-display:swap;src:url(polices/ibm-plex-mono-600.woff2) format('woff2')}
+:root{--bg:#090d15;--surface:#121a2b;--surface-2:#1a2438;--line:#2a3750;--fg:#f2f4f8;--muted:#a3afc3;
+  --acc:#ff7a2f;--acc-ink:#1b0f06;--acc2:#ffb25a}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--acc:#c2410c;--acc-ink:#fff;--acc2:#9a3412}}
+:root[data-theme="light"]{--acc:#c2410c;--acc-ink:#fff;--acc2:#9a3412}
+a{color:var(--acc2)}
+:focus-visible{outline-color:var(--acc2)}
+section{scroll-margin-top:76px}
+.btn.main{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.btn.main:hover{filter:brightness(1.08)}
+.btn.alt,button.copy{color:var(--acc2);border-color:var(--acc2)}
+.btn.alt:hover,button.copy:hover{background:var(--surface-2)}
+.dbar .btn.main{background:var(--acc)}
+.langs button[aria-pressed="true"],.snd[aria-pressed="true"]{background:var(--acc);color:var(--acc-ink)}
+.slogan .goal{display:inline-flex;align-items:center;min-height:44px}
+/* doigts : 44 px au moins */
+.brand{min-height:44px}
+nav.menu a{display:inline-flex;align-items:center;min-height:44px;padding:0 4px}
+nav.menu a[aria-current="true"]{color:var(--fg);box-shadow:inset 0 -2px 0 var(--acc)}
+.langs button{min-height:44px;min-width:48px}
+.snd{width:44px;height:44px}
+button.copy{min-height:44px;padding:0 18px}
+.blk input{min-height:44px}
+.blk .btn.sm,.dbar .btn{min-height:44px}
+.card .more{display:inline-flex;align-items:center;min-height:44px}
+footer .links a{display:inline-flex;align-items:center;min-height:44px}
+/* lisibilité : rien sous 12 px */
+.facts dt,.tag,.box .lab,.blk label,.blk dt,.blk .st,.rail .k{font-size:12.5px}
+.eyebrow{font-size:13px}
+/* haut de page : dégager la frise de blocs, puis tout compacter sur téléphone */
+.hero{padding-block:80px 40px}
+details.fold>summary{display:none}
+.tabbar{display:none}
+@media (max-width:860px){
+  .hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding-block:80px 24px}
+  .hero>div:first-child{display:contents}
+  .hero>div:first-child>*{grid-column:1/-1}
+  .hero h1{grid-column:1;grid-row:2;margin:2px 0 0;font-size:clamp(46px,14vw,84px)}
+  .coin{order:0;grid-column:2;grid-row:2;--cs:min(112px,27vw);justify-self:end;align-self:center;margin:0 12px 0 0}
+  .hero .eyebrow{grid-row:1}
+  .lede{font-size:17.5px;line-height:1.55}
+  .nope{margin:18px 0;padding:12px 14px}
+  .facts dd{font-size:15px}
+}
+@media (max-width:640px){
+  section{padding-block:40px 4px}
+  .sec-head:not(.seen) h2{letter-spacing:-.01em}
+  .sec-head{margin-bottom:22px}
+  .cta .btn{flex:1 1 100%}
+  /* barre du bas, comme dans l'appli : 3 destinations + « Plus » */
+  .tabbar{display:flex;position:fixed;z-index:40;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--bg) 94%,transparent);
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+  .tabbar>a,.tabbar summary{flex:1 1 0;min-width:0;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+    font:600 12px/1 var(--body);color:var(--muted);text-decoration:none;border-top:3px solid transparent;list-style:none;cursor:pointer;padding:0 2px}
+  .tabbar details{flex:1 1 0;min-width:0;position:relative}
+  .tabbar summary{width:100%}
+  .tabbar summary::-webkit-details-marker{display:none}
+  .tabbar .on{color:var(--fg);border-top-color:var(--acc)}
+  .tabbar .on svg{color:var(--acc)}
+  .tabbar .menu{position:absolute;right:6px;bottom:calc(100% + 8px);min-width:240px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:6px;
+    box-shadow:0 12px 40px rgba(0,0,0,.45);display:grid;gap:2px}
+  .tabbar .menu a{display:flex;align-items:center;min-height:48px;padding:0 14px;border-radius:10px;color:var(--fg);text-decoration:none;font:600 15px/1.2 var(--body)}
+  .tabbar .menu a.on{background:var(--surface-2)}
+  body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+  .vol{bottom:calc(76px + max(8px,env(safe-area-inset-bottom,0px)))}
+  header.top .bar{gap:10px}
+  /* rubriques longues repliées */
+  details.fold>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:0 16px;margin-bottom:14px;border:1px solid var(--line);border-radius:12px;
+    background:var(--surface);font:600 13px/1.3 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--fg);cursor:pointer;list-style:none}
+  details.fold>summary::-webkit-details-marker{display:none}
+  details.fold>summary::after{content:"";flex:none;width:9px;height:9px;border-right:2px solid var(--acc2);border-bottom:2px solid var(--acc2);transform:rotate(45deg);margin-right:4px;transition:transform .2s}
+  details.fold[open]>summary::after{transform:rotate(-135deg)}
+}
 </style>
 </head>
 <body>
@@ -423,7 +501,7 @@ button.lb-b:hover{background:var(--blue-deep);border-color:#fff}
       <p class="slogan"><span class="b"><span class="fr">Une monnaie du peuple.</span><span class="en">A currency of the people.</span></span>
         <span class="b"><span class="fr">Sans permission.</span><span class="en">No permission.</span></span>
         <a class="goal" href="#radio"><span class="fr">En développement : payer par radio</span><span class="en">In development: pay by radio</span></a></p>
-      <p class="fr lede">Une crypto-monnaie expérimentale, fork de Bitcoin Core, faite pour être vérifiée par n’importe qui : un nœud complet sur un ordinateur Linux ou un Raspberry Pi, un mineur domestique, des règles qu’on peut lire. Elle se construit avec ceux qui la font tourner.</p><p class="en lede">An experimental cryptocurrency, a Bitcoin Core fork, made for anyone to check: a full node on a Linux computer or a Raspberry Pi, a home miner, rules you can read. It is built with the people who run it.</p>
+      <p class="fr lede">Une monnaie numérique expérimentale qui reprend les règles de Bitcoin sur une chaîne toute neuve. Chez vous, sur un PC Linux ou un Raspberry Pi, vous pouvez en faire tourner une copie complète (un «&nbsp;nœud&nbsp;»), tout vérifier et même y miner. Elle se construit avec ceux qui la font tourner.</p><p class="en lede">An experimental digital currency that reuses Bitcoin’s rules on a brand-new chain. At home, on a Linux PC or a Raspberry Pi, you can run a full copy of it (a “node”), check everything and even mine on it. It is built with the people who run it.</p>
       <div class="nope" role="note">
         <span><i class="ring"></i><span class="fr">Aucune valeur</span><span class="en">No value</span></span>
         <span><i class="ring"></i><span class="fr">Aucun marché</span><span class="en">No market</span></span>
@@ -530,6 +608,7 @@ button.lb-b:hover{background:var(--blue-deep);border-color:#fff}
       <p class="fr">Le projet : qu’un paiement puisse circuler par radio quand Internet est coupé. Il est en développement et n’est pas encore disponible. Radthal reprend le format de transaction de Bitcoin, et des projets expérimentaux montrent que c’est faisable.</p><p class="en">The project: a payment that can travel over radio when the Internet is down. It is in development and not available yet. Radthal reuses Bitcoin’s transaction format, and experimental projects show it can be done.</p>
     </div>
     <div class="radiofig"><svg viewBox="0 0 960 222" aria-hidden="true" focusable="false"><circle class="rf-wv" cx="100" cy="66" r="16" style="animation-delay:0.0s"/><circle class="rf-wv" cx="100" cy="66" r="28" style="animation-delay:1.2s"/><circle class="rf-wv" cx="100" cy="66" r="40" style="animation-delay:2.4s"/><circle class="rf-wv" cx="330" cy="66" r="16" style="animation-delay:0.5s"/><circle class="rf-wv" cx="330" cy="66" r="28" style="animation-delay:1.7s"/><circle class="rf-wv" cx="330" cy="66" r="40" style="animation-delay:2.9s"/><circle class="rf-wv" cx="590" cy="66" r="16" style="animation-delay:1.0s"/><circle class="rf-wv" cx="590" cy="66" r="28" style="animation-delay:2.2s"/><circle class="rf-wv" cx="590" cy="66" r="40" style="animation-delay:3.4s"/><path class="rf-line" d="M100 66 L330 66 L590 66 L796 104"/><rect class="rf-sh" x="70" y="72" width="60" height="112" rx="12"/><line class="rf-sh" x1="90" y1="86" x2="110" y2="86"/><circle cx="100" cy="132" r="12" fill="none" stroke="var(--red)" stroke-width="3.5"/><circle class="rf-dot" cx="100" cy="132" r="3.5"/><path class="rf-sh" d="M330 74 L306 190 M330 74 L354 190 M315 150 L345 150 M321 118 L339 118 M296 190 L364 190"/><circle class="rf-dot" cx="330" cy="66" r="7"/><path class="rf-sh" d="M590 74 L566 190 M590 74 L614 190 M575 150 L605 150 M581 118 L599 118 M556 190 L624 190"/><circle class="rf-dot" cx="590" cy="66" r="7"/><rect class="rf-sh" x="796" y="104" width="124" height="86" rx="14"/><circle cx="858" cy="140" r="13" fill="none" stroke="var(--red)" stroke-width="3.5"/><circle class="rf-dot" cx="858" cy="140" r="3.5"/><circle cx="826" cy="175" r="3" fill="var(--pearl)"/><circle cx="840" cy="175" r="3" fill="var(--pearl)"/><circle cx="854" cy="175" r="3" fill="var(--pearl)"/><circle class="rf-pk" cx="100" cy="66" r="6" style="--dx:230px;--dy:0px;animation-delay:0.0s"/><circle class="rf-pk" cx="330" cy="66" r="6" style="--dx:260px;--dy:0px;animation-delay:1.5s"/><circle class="rf-pk" cx="590" cy="66" r="6" style="--dx:206px;--dy:38px;animation-delay:3.0s"/></svg></div>
+    <details class="fold" open><summary><span class="fr">Comment ça marcherait, et les limites</span><span class="en">How it could work, and the limits</span></summary>
     <ol class="hops">
       <li><span class="fr"><strong>Vous signez</strong> le paiement sur votre téléphone ou votre ordinateur, hors ligne. Une transaction simple fait quelques centaines d’octets.</span><span class="en"><strong>You sign</strong> the payment on your phone or computer, offline. A simple transaction is a few hundred bytes.</span></li>
       <li><span class="fr"><strong>Les relais LoRa</strong> se passent le message, découpé en petits paquets, sur une bande libre (868 MHz en Europe), de relais en relais.</span><span class="en"><strong>LoRa relays</strong> pass the message along, cut into small packets, on a free band (868 MHz in Europe), hop after hop.</span></li>
@@ -549,6 +628,7 @@ button.lb-b:hover{background:var(--blue-deep);border-color:#fff}
         </ul>
         <p class="note" style="margin-top:6px"><span class="fr">Exemples de matériel : pour un relais extérieur, le Heltec MeshTower V2 (relais LoRa solaire en 868 MHz, environ 10 km en vue directe selon le fabricant) ; pour la poche, un terminal LoRa comme l’Elecrow ThinkNode M9 (868 MHz, clavier, sans smartphone). Ces appareils transportent des messages : aucun n’a été testé avec Radthal, et il faudra un logiciel pour y faire passer des transactions.</span><span class="en">Example hardware: for an outdoor relay, the Heltec MeshTower V2 (solar LoRa relay on 868 MHz, about 10 km line of sight according to the maker); for the pocket, a LoRa terminal such as the Elecrow ThinkNode M9 (868 MHz, keyboard, no smartphone). These devices carry messages: none has been tested with Radthal, and software will be needed to pass transactions through them.</span></p></article>
     </div>
+    </details>
   </section>
 
   <section id="reseau">
@@ -556,6 +636,7 @@ button.lb-b:hover{background:var(--blue-deep);border-color:#fff}
       <h2><span class="fr">Le réseau en chiffres</span><span class="en">The network in numbers</span></h2>
       <p class="fr">Le fichier <code>radthal.patch</code> fait foi : il contient toutes les modifications par rapport à Bitcoin Core.</p><p class="en">The <code>radthal.patch</code> file is authoritative: it contains every change relative to Bitcoin Core.</p>
     </div>
+    <details class="fold" open><summary><span class="fr">Voir les 10 caractéristiques</span><span class="en">See all 10 specifications</span></summary>
     <dl class="spec">
       <dt><span class="fr">Base de code</span><span class="en">Code base</span></dt><dd>Bitcoin Core v31.1 + radthal.patch</dd>
       <dt><span class="fr">Minage</span><span class="en">Mining</span></dt><dd>SHA-256<small><span class="fr">Les ASIC Bitcoin fonctionnent.</span><span class="en">Bitcoin ASICs work.</span></small></dd>
@@ -568,6 +649,7 @@ button.lb-b:hover{background:var(--blue-deep);border-color:#fff}
       <dt><span class="fr">Bloc de genèse</span><span class="en">Genesis block</span></dt><dd><span class="fr">3 octobre 2026, 00:00 UTC</span><span class="en">October 3, 2026, 00:00 UTC</span><small>«&nbsp;Radthal 03/Oct/2026 premier bloc&nbsp;»</small></dd>
       <dt><span class="fr">Hash de la genèse</span><span class="en">Genesis hash</span></dt><dd id="gen">00000000abe4c97c4b0efb25e556acfe8d76ffb08d2bbbe5bc5694f90459c198</dd>
     </dl>
+    </details>
     <div class="row" style="margin-top:14px"><button class="copy" type="button" data-copy="00000000abe4c97c4b0efb25e556acfe8d76ffb08d2bbbe5bc5694f90459c198" data-target="gen"><span class="fr">Copier</span><span class="en">Copy</span></button>
       <span class="note" style="margin:0"><span class="fr">Sur votre nœud : <code>getblockhash 0</code> doit afficher ce hash. Sinon, vous n’êtes pas sur la bonne chaîne.</span><span class="en">On your node, <code>getblockhash 0</code> must print this hash. If not, you are not on the right chain.</span></span></div>
   </section>
@@ -575,6 +657,7 @@ button.lb-b:hover{background:var(--blue-deep);border-color:#fff}
   <section id="reperes">
     <div class="sec-head"><div class="pearls"></div>
       <h2><span class="fr">Les repères de la chaîne</span><span class="en">Milestones</span></h2></div>
+    <details class="fold" open><summary><span class="fr">Voir les repères (4)</span><span class="en">See the milestones (4)</span></summary>
     <ol class="rail">
       <li><div class="h">0</div><div class="k"><span class="fr">3 octobre 2026</span><span class="en">October 3, 2026</span></div>
         <p class="fr">Le bloc de genèse. Tout part de là.</p><p class="en">The genesis block. Everything starts here.</p></li>
@@ -587,6 +670,7 @@ button.lb-b:hover{background:var(--blue-deep);border-color:#fff}
         <p class="fr">La récompense par bloc est divisée par deux, comme sur Bitcoin.</p><p class="en">The reward per block is cut in half, as on Bitcoin.</p></li>
     </ol>
     <p class="note"><span class="fr">Entre ces repères, la difficulté est réajustée tous les 2&nbsp;016 blocs.</span><span class="en">Between these milestones, the difficulty readjusts every 2,016 blocks.</span></p>
+    </details>
   </section>
 
   <section id="participer">
@@ -627,11 +711,13 @@ sudo docker compose up -d --build" data-target="cmd"><span class="fr">Copier</sp
     <ul class="shots shots-two"><li><figure><button class="zoom" type="button"><img src="interface-carte-mineur.jpg" alt="Page ckpool : la carte du mineur Salon avec sa température, son mode et ses ventilateurs, et la liste des mineurs reliés" data-alt-fr="Page ckpool : la carte du mineur Salon avec sa température, son mode et ses ventilateurs, et la liste des mineurs reliés" data-alt-en="ckpool page: the card of the miner “Salon” with its temperature, mode and fans, and the list of connected miners" width="1600" height="769" loading="lazy"><span class="sr-only"><span class="fr">Agrandir l’image</span><span class="en">Enlarge the image</span></span></button><figcaption><span class="fr">Sur ordinateur : la carte du mineur (température, mode, ventilateurs) et la liste des mineurs reliés</span><span class="en">On a computer: the miner’s card (temperature, mode, fans) and the list of connected miners</span></figcaption></figure></li><li><figure><button class="zoom" type="button"><img src="interface-cartes-telephone.jpg" alt="Sur téléphone : trois écrans, une carte par mineur (Salon, Garage, Bureau)" data-alt-fr="Sur téléphone : trois écrans, une carte par mineur (Salon, Garage, Bureau)" data-alt-en="On a phone: three screens, one card per miner (Salon, Garage, Bureau)" width="1500" height="1120" loading="lazy"><span class="sr-only"><span class="fr">Agrandir l’image</span><span class="en">Enlarge the image</span></span></button><figcaption><span class="fr">Sur téléphone : une carte par mineur, on glisse pour passer de l’un à l’autre</span><span class="en">On a phone: one card per miner, swipe to go from one to the next</span></figcaption></figure></li></ul>
     <p class="note"><span class="fr">Mineurs d’exemple (Salon, Garage, Bureau) et chiffres de démonstration. Les ventilateurs qui tournent sont une illustration ; chez vous, la température, le mode et la vitesse des ventilateurs sont lus sur votre mineur, en lecture seule. Avalon : testé sur une Nano 3S. Antminer et Bitaxe : reconnus d’après la documentation publique de leur API, pas encore testés sur un vrai mineur (ils affichent la fréquence à la place du mode).</span><span class="en">Sample miners (Salon, Garage, Bureau) and demo numbers. The spinning fans are an illustration; on your setup, the temperature, mode and fan speed are read from your miner, read-only. Avalon: tested on a Nano 3S. Antminer and Bitaxe: recognised from the public documentation of their API, not yet tested on a real miner (they show the frequency instead of the mode).</span></p>
 
+    <details class="fold" open><summary><span class="fr">Sous Ubuntu et sous Umbrel (captures)</span><span class="en">On Ubuntu and on Umbrel (screenshots)</span></summary>
     <h3 class="shots-title"><span class="fr">Sous Ubuntu : l’application dans sa fenêtre</span><span class="en">On Ubuntu: the app in its own window</span></h3>
     <ul class="shots"><li><figure><button class="zoom" type="button"><img src="ubuntu-noeud.jpg" alt="Radthal sous Ubuntu : page du nœud" data-alt-fr="Radthal sous Ubuntu : page du nœud" data-alt-en="Radthal on Ubuntu: node page" width="1281" height="838" loading="lazy"><span class="sr-only"><span class="fr">Agrandir l’image</span><span class="en">Enlarge the image</span></span></button><figcaption><span class="fr">Le nœud : synchronisation, connexions, ports</span><span class="en">The node: sync, connections, ports</span></figcaption></figure></li><li><figure><button class="zoom" type="button"><img src="ubuntu-ckpool.jpg" alt="Radthal sous Ubuntu : page ckpool" data-alt-fr="Radthal sous Ubuntu : page ckpool" data-alt-en="Radthal on Ubuntu: ckpool page" width="1281" height="838" loading="lazy"><span class="sr-only"><span class="fr">Agrandir l’image</span><span class="en">Enlarge the image</span></span></button><figcaption><span class="fr">ckpool : le minage, dans la même fenêtre</span><span class="en">ckpool: mining, in the same window</span></figcaption></figure></li><li><figure><button class="zoom" type="button"><img src="ubuntu-portefeuille.jpg" alt="Radthal sous Ubuntu : portefeuille" data-alt-fr="Radthal sous Ubuntu : portefeuille" data-alt-en="Radthal on Ubuntu: wallet" width="1281" height="838" loading="lazy"><span class="sr-only"><span class="fr">Agrandir l’image</span><span class="en">Enlarge the image</span></span></button><figcaption><span class="fr">Le portefeuille : recevoir et envoyer des RDT</span><span class="en">The wallet: receive and send RDT</span></figcaption></figure></li></ul>
     <p class="note"><span class="fr">Captures d’un PC sous Ubuntu avec un nœud tout neuf : solde à zéro, adresse et QR code du portefeuille floutés.</span><span class="en">Screenshots of an Ubuntu PC with a brand-new node: zero balance, wallet address and QR code blurred.</span></p>
     <h3 class="shots-title"><span class="fr">Sous Umbrel : une icône, un clic</span><span class="en">On Umbrel: one icon, one click</span></h3>
     <ul class="shots shots-one"><li><figure><button class="zoom" type="button"><img src="umbrel-accueil.jpg" alt="Écran d’accueil d’Umbrel avec l’application Radthal" data-alt-fr="Écran d’accueil d’Umbrel avec l’application Radthal" data-alt-en="Umbrel home screen with the Radthal app" width="1400" height="727" loading="lazy"><span class="sr-only"><span class="fr">Agrandir l’image</span><span class="en">Enlarge the image</span></span></button><figcaption><span class="fr">L’application Radthal sur l’écran d’accueil d’Umbrel</span><span class="en">The Radthal app on the Umbrel home screen</span></figcaption></figure></li></ul>
+    </details>
   </section>
 
   <section id="transparence">
@@ -681,6 +767,22 @@ sudo docker compose up -d --build" data-target="cmd"><span class="fr">Copier</sp
   <p class="fr">Logiciel expérimental, sans garantie. Le code vient de <a href="https://github.com/bitcoin/bitcoin" target="_blank" rel="noopener">Bitcoin Core</a> (licence MIT) ; Radthal est publié sous licence MIT.</p><p class="en">Experimental software, no warranty. The code comes from <a href="https://github.com/bitcoin/bitcoin" target="_blank" rel="noopener">Bitcoin Core</a> (MIT license); Radthal is released under the MIT license.</p>
   <p class="fr">Statistiques de visite anonymes et sans cookie, mesurées avec <a href="https://www.goatcounter.com" target="_blank" rel="noopener">GoatCounter</a>.</p><p class="en">Anonymous, cookie-free visit statistics, measured with <a href="https://www.goatcounter.com" target="_blank" rel="noopener">GoatCounter</a>.</p>
 </div></footer>
+
+<nav class="tabbar" aria-label="Sections" id="tabbar">
+  <a href="#objectifs" data-s="objectifs"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg><span class="fr">Objectifs</span><span class="en">Goals</span></a>
+  <a href="#demo" data-s="demo"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/></svg><span class="fr">Essayer</span><span class="en">Try it</span></a>
+  <a href="#participer" data-s="participer"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 7h.01M7 17h.01"/></svg><span class="fr">Participer</span><span class="en">Join in</span></a>
+  <details class="more"><summary data-more><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg><span class="fr">Plus</span><span class="en">More</span></summary>
+    <div class="menu">
+      <a href="#peuple" data-s="peuple"><span class="fr">Une monnaie pour le peuple</span><span class="en">A currency for the people</span></a>
+      <a href="#radio" data-s="radio"><span class="fr">Radio</span><span class="en">Radio</span></a>
+      <a href="#reseau" data-s="reseau"><span class="fr">Le réseau en chiffres</span><span class="en">The network in numbers</span></a>
+      <a href="#reperes" data-s="reperes"><span class="fr">Les repères</span><span class="en">Milestones</span></a>
+      <a href="#captures" data-s="captures"><span class="fr">Captures d’écran</span><span class="en">Screenshots</span></a>
+      <a href="#transparence" data-s="transparence"><span class="fr">Transparence</span><span class="en">Transparency</span></a>
+      <a href="#limites" data-s="limites"><span class="fr">À savoir</span><span class="en">Good to know</span></a>
+    </div></details>
+</nav>
 
 <div class="vol" id="vol" role="group" aria-label="Volume" hidden>
   <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z" fill="currentColor" stroke="none"/><path d="M15.5 9a4 4 0 0 1 0 6"/></svg>
@@ -1381,6 +1483,43 @@ sudo docker compose up -d --build" data-target="cmd"><span class="fr">Copier</sp
   if('MutationObserver' in window){new MutationObserver(label).observe(root,{attributes:true,attributeFilter:['data-lang']})}
   label();
   window.__radthalMusicState=function(){return {on:on,state:ctx&&ctx.state,t:ctx&&ctx.currentTime,gain:S&&S.g.master.gain.value,vol:vol}};
+})();
+
+/* ===== Refonte : rubriques repliées sur téléphone, section en cours dans les menus ===== */
+(function(){
+  var mq=window.matchMedia?window.matchMedia('(max-width:640px)'):{matches:false};
+  var folds=[].slice.call(document.querySelectorAll('details.fold'));
+  function auto(){folds.forEach(function(d){if(d.getAttribute('data-u'))return;d.open=!mq.matches})}
+  folds.forEach(function(d){var sm=d.querySelector('summary');if(sm)sm.addEventListener('click',function(){d.setAttribute('data-u','1')})});
+  auto();
+  if(mq.addEventListener)mq.addEventListener('change',auto);
+  // un lien vers une rubrique repliée doit l'ouvrir
+  document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a)return;
+    var t=document.getElementById(a.getAttribute('href').slice(1));if(!t)return;
+    var d=t.closest&&t.closest('details.fold');if(d)d.open=true;
+    var m=document.querySelector('.tabbar details.more');if(m&&m.contains(a))m.open=false});
+  // fermer « Plus » en touchant ailleurs
+  document.addEventListener('click',function(e){var m=document.querySelector('.tabbar details.more');if(m&&m.open&&!m.contains(e.target))m.open=false});
+  // section en cours
+  var ids=[].slice.call(document.querySelectorAll('main section')).map(function(x){return x.id});
+  var main=['objectifs','demo','participer'];
+  function mark(id){
+    [].forEach.call(document.querySelectorAll('.tabbar a[data-s],nav.menu a'),function(a){
+      var h=(a.getAttribute('data-s')||a.getAttribute('href').slice(1));
+      var on=h===id;a.classList.toggle('on',on&&!!a.getAttribute('data-s'));
+      if(a.closest('nav.menu')){if(on)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current')}
+    });
+    var more=document.querySelector('.tabbar summary[data-more]');if(more)more.classList.toggle('on',!!id&&main.indexOf(id)<0);
+  }
+  if('IntersectionObserver' in window){
+    var cur=null,vis={};
+    var io=new IntersectionObserver(function(es){es.forEach(function(en){vis[en.target.id]=en.isIntersecting?en.intersectionRatio:0});
+      var best=null,bv=0;ids.forEach(function(i){if((vis[i]||0)>bv){bv=vis[i];best=i}});
+      var top=document.documentElement.scrollTop||document.body.scrollTop;
+      if(top<200)best=null;
+      if(best!==cur){cur=best;mark(best)}},{rootMargin:'-20% 0px -45% 0px',threshold:[0,.05,.15,.3,.6,1]});
+    ids.forEach(function(i){var el=document.getElementById(i);if(el)io.observe(el)});
+  }
 })();
 </script>
 <script data-goatcounter="https://radthal.goatcounter.com/count"
