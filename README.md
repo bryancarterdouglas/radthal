@@ -421,6 +421,9 @@ Tes données (chaîne et portefeuille) sont dans le volume Docker `radthal_radth
   mets alors dans `SEED_NODE` l'adresse locale du premier (du type `192.168.x.x:9333`).
 - **La compilation s'arrête sans message ou avec « Killed »** : manque de mémoire. Mets `BUILD_JOBS=1` dans `.env`.
 - **`docker compose` introuvable** : installe le plugin Compose, ou utilise `docker-compose` (avec un tiret).
+- **Le service `init` s'arrête avec `exit 255`** : Docker installé avec snap refuse la protection `no-new-privileges`. L'application
+  Ubuntu s'en charge toute seule (à partir de la version 0.1.19). Si tu as installé avec ce guide, retire-la :
+  `sed -i '/security_opt:/,+1d' docker-compose.yml`, puis relance avec `sudo docker compose up -d`.
 - **`permission denied while trying to connect to the docker API at unix:///var/run/docker.sock`** : ton utilisateur n'a pas le droit
   d'utiliser Docker. Solution durable : `sudo usermod -aG docker $USER`, puis `newgrp docker` (ou ferme et rouvre ta session), et relance.
   Solution rapide : garde `sudo` devant chaque commande `docker`, comme dans ce guide.

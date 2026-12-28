@@ -34,8 +34,22 @@ load_config() {
 
 find_docker() { DOCKER="$(command -v docker || true)"; }
 
+NO_NNP=0        # 1 : ce Docker refuse la protection "no-new-privileges" (Docker installe par snap sous Ubuntu)
+
+check_restriction() {   # avec ce Docker, la protection empeche peut-etre tout conteneur de demarrer (init : sortie 255)
+    local essai=("$DOCKER" run --rm --network none --entrypoint true)
+    "${essai[@]}" --security-opt no-new-privileges:true "$UI_IMAGE" >/dev/null 2>&1 && return 0
+    "${essai[@]}" "$UI_IMAGE" >/dev/null 2>&1 || return 0      # l'essai echoue aussi sans elle : la cause est ailleurs
+    NO_NNP=1
+    echo "[radthal] ce Docker refuse la protection no-new-privileges : demarrage sans elle"
+}
+
 compose() {     # le fichier est lu sur l'entree standard : Docker installe par snap ne voit pas /usr/share
-    "$DOCKER" compose -p "$PROJECT" -f - "$@" < "$SHARE/docker-compose.yml"
+    if [ "$NO_NNP" = 1 ]; then
+        sed '/security_opt:/,+1d' "$SHARE/docker-compose.yml" | "$DOCKER" compose -p "$PROJECT" -f - "$@"
+    else
+        "$DOCKER" compose -p "$PROJECT" -f - "$@" < "$SHARE/docker-compose.yml"
+    fi
 }
 
 ensure_image() {    # ensure_image <image> <dossier de construction>
@@ -120,6 +134,7 @@ cmd_up() {
     fi
     ensure_image "$NODE_IMAGE" "$SHARE/build/node" || { status error "Impossible d'obtenir l'image du noeud"; exit 1; }
     ensure_image "$UI_IMAGE" "$SHARE/build/interface" || { status error "Impossible d'obtenir l'image des pages"; exit 1; }
+    check_restriction
     prepare_mining
     status starting "Demarrage du noeud"
     up_failed=0

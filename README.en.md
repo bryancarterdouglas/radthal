@@ -415,6 +415,9 @@ Your data (chain and wallet) is in the Docker volume `radthal_radthal-data` and 
   first one's local address in `SEED_NODE` (of the form `192.168.x.x:9333`).
 - **The build stops silently or with "Killed"**: out of memory. Set `BUILD_JOBS=1` in `.env`.
 - **`docker compose` not found**: install the Compose plugin, or use `docker-compose` (with a hyphen).
+- **The `init` service stops with `exit 255`**: Docker installed with snap refuses the `no-new-privileges` protection. The Ubuntu
+  application handles this by itself (from version 0.1.19). If you installed with this guide, remove it:
+  `sed -i '/security_opt:/,+1d' docker-compose.yml`, then restart with `sudo docker compose up -d`.
 - **`permission denied while trying to connect to the docker API at unix:///var/run/docker.sock`**: your user is not allowed to use
   Docker. Lasting fix: `sudo usermod -aG docker $USER`, then `newgrp docker` (or log out and back in), and run the command again.
   Quick fix: keep `sudo` in front of every `docker` command, as in this guide.

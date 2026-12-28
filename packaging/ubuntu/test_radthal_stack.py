@@ -13,12 +13,16 @@ echo "docker $*" >> "$FAKE_LOG"
 args=" $* "
 case "$1" in
   info) exit 0 ;;
+  run)    # essai de la protection : FAKE_NNP_REFUSED = Docker par snap ; FAKE_RUN_FAIL = aucun essai ne marche
+    [ "${FAKE_RUN_FAIL:-0}" = 1 ] && exit 1
+    case "$args" in *no-new-privileges*) [ "${FAKE_NNP_REFUSED:-0}" = 1 ] && exit 255 ;; esac
+    exit 0 ;;
   pull) case "$2" in *"${FAKE_PULL_FAIL:-@@aucun@@}"*) exit 1 ;; *) exit 0 ;; esac ;;
   image) case "$3" in *"${FAKE_HAVE_IMAGE:-@@aucun@@}"*) exit 0 ;; *) exit 1 ;; esac ;;
   volume) [ -n "${FAKE_MOUNTS:-}" ] && echo "$FAKE_MOUNTS/$3"; exit 0 ;;
   port) [ "${FAKE_OUR_PORT:-0}" = 1 ] && { echo "0.0.0.0:3333"; exit 0; } || exit 1 ;;
   compose)
-    case "$args" in *" -f - "*) cat > /dev/null ;; esac     # le fichier compose arrive sur l'entree standard
+    case "$args" in *" -f - "*) cat > "$FAKE_LOG.compose" ;; esac     # le fichier compose arrive sur l'entree standard
     case "$args" in
       *" version "*) exit 0 ;;
       *" ps "*) [ "${FAKE_OUR_PORT:-0}" = 1 ] && echo "abc123"; exit 0 ;;
@@ -141,6 +145,33 @@ class StackTest(unittest.TestCase):
         env = self.env_line(lines)
         self.assertIn("STRATUM_HOST=<198.51.100.9>", env)
         self.assertIn("STRATUM_BIND=<127.0.0.1>", env)
+
+    def sent_compose(self, **fake):
+        """Le fichier compose que Docker recoit pour "up", a partir du vrai fichier du paquet."""
+        subprocess.run([sys.executable, os.path.join(HERE, "make-compose.py"), os.path.join(REPO, "docker-compose.yml"),
+                        os.path.join(self.share, "docker-compose.yml")], check=True)
+        r, status, _lines = self.up(**fake)
+        self.assertEqual(status, "running", r.stderr)
+        return get(self.log + ".compose"), get(os.path.join(self.share, "docker-compose.yml"))
+
+    def test_protection_kept_when_docker_accepts_it(self):
+        sent, original = self.sent_compose()
+        self.assertEqual(sent, original)
+        self.assertEqual(sent.count("no-new-privileges:true"), 4)
+
+    def test_protection_removed_when_docker_refuses_it(self):
+        import yaml
+        sent, original = self.sent_compose(NNP_REFUSED=1)
+        self.assertNotIn("security_opt", sent)
+        self.assertNotIn("no-new-privileges", sent)
+        expected = yaml.safe_load(original)
+        for service in expected["services"].values():
+            service.pop("security_opt")
+        self.assertEqual(yaml.safe_load(sent), expected)                        # rien d'autre ne change
+
+    def test_protection_kept_when_the_trial_itself_cannot_run(self):
+        sent, original = self.sent_compose(RUN_FAIL=1)
+        self.assertEqual(sent, original)
 
     def test_docker_failure_is_reported(self):
         r, status, lines = self.up(UP_FAIL=1)
