@@ -93,6 +93,22 @@ class Logic(unittest.TestCase):
         self.assertEqual(app.summarize(None), "")
         self.assertEqual(app.summarize({"ok": True, "sections": ["bizarre", {"items": None}]}), "Nœud en marche")
 
+    def test_menu_status(self):
+        state = {"ok": True, "sections": [{"items": [{"id": "height", "num": 23026}, {"id": "peers", "num": 9}]}]}
+        self.assertEqual(app.menu_status(state, "ready"), ("ok", "Nœud en marche", 23026, 9))
+        self.assertEqual(app.menu_status({"ok": False, "sections": []}, "ready")[0], "wait")
+        for code, color in (("working", "wait"), ("waiting", "wait"), ("stopped", "off"), ("error", "bad"),
+                            ("stuck", "bad"), ("docker-missing", "bad")):
+            self.assertEqual(app.menu_status(None, code)[0], color, code)
+            self.assertEqual(app.menu_status(None, code)[2:], (None, None))
+
+    def test_menu_icons(self):
+        import xml.dom.minidom
+        for key, _label, _port in app.PAGES:
+            self.assertIn(key, app.ICONS)
+        for key in app.ICONS:
+            xml.dom.minidom.parseString(app.icon_svg(key, "#2dd4bf", 20))
+
     def test_status_file(self):
         with tempfile.TemporaryDirectory() as d:
             old = app.RUN_DIR

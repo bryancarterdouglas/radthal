@@ -21,7 +21,7 @@ import urllib.parse
 TIMEOUT = 30                      # secondes sans rien recevoir : la connexion est coupee
 
 # Les pages sont ecrites en un seul fichier (HTML, style et script dedans) et ne chargent rien d'ailleurs.
-CSP = ("default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; "
+CSP = ("default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src blob:; "
        "font-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'")
 HEADERS = (
     ("Content-Security-Policy", CSP),

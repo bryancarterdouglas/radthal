@@ -4,7 +4,8 @@ Section: net
 Priority: optional
 Architecture: all
 Maintainer: Radthal Community <noreply@github.com>
-Depends: python3, python3-gi, gir1.2-gtk-3.0, gir1.2-webkit2-4.1 | gir1.2-webkit2-4.0, pkexec | policykit-1, systemd
+Depends: python3, python3-gi, gir1.2-gtk-3.0, gir1.2-webkit2-4.1 | gir1.2-webkit2-4.0, librsvg2-common, pkexec | policykit-1, systemd
+Recommends: gstreamer1.0-libav, gstreamer1.0-plugins-good
 Suggests: docker.io | docker-ce
 Homepage: https://github.com/bryancarterdouglas/radthal
 Description: Radthal : noeud complet et application

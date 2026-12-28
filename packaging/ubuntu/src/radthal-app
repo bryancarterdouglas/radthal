@@ -33,7 +33,7 @@ PAGES = [                    # (cle, nom affiche, port) : les ports sont ceux de
     ("node", "Nœud", 3777),
     ("dashboard", "Tableau de bord", 3778),
     ("mempool", "Mempool", 3779),
-    ("ckpool", "ckpool", 3780),
+    ("ckpool", "Minage", 3780),
     ("wallet", "Portefeuille", 3781),
     ("stamp", "Horodatage", 3782),
 ]
@@ -69,10 +69,8 @@ def fetch_json(port, path="/api/state", timeout=2):
         return None
 
 
-def summarize(state):
-    """Une ligne pour le bas du menu, a partir de /api/state de la page noeud."""
-    if not isinstance(state, dict):
-        return ""
+def node_numbers(state):
+    """(hauteur, connexions) lus dans /api/state de la page noeud ; None quand le chiffre manque."""
     items = {}
     for sec in state.get("sections") or []:
         for it in (sec.get("items") or []) if isinstance(sec, dict) else []:
@@ -81,17 +79,44 @@ def summarize(state):
 
     def num(k):
         v = (items.get(k) or {}).get("num")
-        return v if isinstance(v, (int, float)) else None
+        return int(v) if isinstance(v, (int, float)) else None
 
+    return num("height"), num("peers")
+
+
+def thousands(n):
+    return "{:,}".format(n).replace(",", "\u202f")       # espace fine insecable : 23 026
+
+
+def summarize(state):
+    """Une ligne pour le terminal (radthal-app --status), a partir de /api/state de la page noeud."""
+    if not isinstance(state, dict):
+        return ""
     if not state.get("ok"):
         return "Le nœud ne répond pas encore"
     parts = ["Nœud en marche"]
-    h, p = num("height"), num("peers")
+    h, p = node_numbers(state)
     if h is not None:
-        parts.append(("{:,}".format(int(h)).replace(",", " ")) + " blocs")
+        parts.append(thousands(h) + " blocs")
     if p is not None:
         parts.append("%d connexion%s" % (p, "s" if p > 1 else ""))
     return " · ".join(parts)
+
+
+def menu_status(state, code):
+    """Le cadre d'etat du menu : (couleur du point, phrase, blocs, connexions).
+    state : reponse de la page noeud, None si elle ne repond pas ; code : celui de describe()."""
+    none = (None, None)
+    if isinstance(state, dict):
+        if not state.get("ok"):
+            return ("wait", "Pas encore de réponse") + none
+        h, p = node_numbers(state)
+        return ("ok", "Nœud en marche", h, p)
+    if code in ("working", "waiting"):
+        return ("wait", "Démarrage…") + none
+    if code == "stopped":
+        return ("off", "Nœud arrêté") + none
+    return ("bad", "À vérifier") + none
 
 
 def describe(status, detail, svc, ready, waited):
@@ -192,30 +217,67 @@ def check_update():
 
 # ------------------------------------------------------------------ fenetre
 
+# Les memes couleurs que les pages du noeud : turquoise pour les reperes, orange pour ce qu'on touche.
 CSS = b"""
-window, .content { background: #0b1220; }
-.side { background: #0e1626; border-right: 1px solid #1c2740; }
-.side label { color: #cfd8ea; }
-.side .brand { font-size: 20px; font-weight: bold; color: #ffffff; }
-.side list { background: transparent; }
-.side row { padding: 11px 20px; }
-.side row:selected { background: #1b2740; border-left: 3px solid #ff7a2b; }
-.side row:hover { background: #141f35; }
-.side .muted { color: #8c9bb8; font-size: 12px; }
-.side button { color: #cfd8ea; background: transparent; border: 1px solid #263553; box-shadow: none; text-shadow: none; }
-.side button:hover { background: #1b2740; }
+window, .content { background: #090d15; }
+.side { background: #0d1320; border-right: 1px solid #2e3a50; }
+.side viewport, .side list { background: transparent; border: none; }
+.side label { color: #a3afc3; }
+.side .brand { font-size: 23px; font-weight: 800; color: #f2f4f8; }
+.side .card { background: #161e2e; border: 1px solid #2e3a50; border-radius: 14px; padding: 11px 14px 12px 14px; }
+.side .card label { color: #f2f4f8; }
+.side .card .state { font-size: 13px; font-weight: bold; }
+.side .card .num { font-size: 21px; font-weight: 800; }
+.side .card .cap { font-size: 12px; color: #96a2b4; }
+.side .card .dot.ok { color: #54d68c; }
+.side .card .dot.wait { color: #ffb25a; }
+.side .card .dot.bad { color: #ff6b62; }
+.side .card .dot.off { color: #6b7890; }
+.side row { padding: 10px 12px; margin: 1px 12px; border: 1px solid transparent; border-radius: 11px; background: transparent; }
+.side row label { font-size: 14px; font-weight: 600; }
+.side row:hover { background: #131b2b; }
+.side row:selected { background: #161e2e; border-color: #2e3a50; box-shadow: inset 3px 0 0 0 #2dd4bf; }
+.side row:selected label { color: #f2f4f8; }
+.side button { background: transparent; background-image: none; border: 1px solid #2e3a50; border-radius: 11px; box-shadow: none;
+  text-shadow: none; padding: 7px 12px; }
+.side button label { color: #dbe3f2; font-weight: 600; }
+.side button:hover { background: #161e2e; }
+.side button.primary { border-color: #ff7a2f; }
+.side button.primary:hover { background: #2a1a12; }
+.side button.stop:hover { border-color: #ff6b62; }
+.side button.link { border-color: transparent; padding: 3px; }
+.side button.link label { color: #8c9bb8; font-size: 12px; font-weight: normal; }
 .splash .big { font-size: 24px; font-weight: bold; color: #ffffff; }
 .splash .text { color: #b8c4dc; font-size: 15px; }
-.splash button { padding: 8px 22px; }
-.splash button.accent { background: #ff7a2b; color: #ffffff; border: none; box-shadow: none; text-shadow: none; }
-.banner { background: #17233d; border-bottom: 2px solid #ff7a2b; padding: 10px 18px; }
+.splash button { padding: 8px 22px; border-radius: 11px; }
+.splash button.accent { background: #ff7a2f; background-image: none; color: #0b1220; font-weight: bold; border: none;
+  box-shadow: none; text-shadow: none; }
+.banner { background: #161e2e; border-bottom: 2px solid #ff7a2f; padding: 10px 18px; }
 .banner label { color: #ffffff; font-size: 15px; }
-.banner button { background: transparent; border: 1px solid #3a4c74; box-shadow: none; text-shadow: none; padding: 6px 18px; }
+.banner button { background: transparent; background-image: none; border: 1px solid #3a4c74; box-shadow: none; text-shadow: none; padding: 6px 18px; }
 .banner button label { color: #dbe3f2; }
-.banner button.accent { background: #ff7a2b; border-color: #ff7a2b; }
+.banner button.accent { background: #ff7a2f; border-color: #ff7a2f; }
 .banner button.accent label { color: #0b1220; font-weight: bold; }
 .banner button:disabled { opacity: 0.5; }
 """
+
+# Icones du menu : les memes dessins que le menu des pages web (interface/hub.py), traces ici pour ne dependre d'aucun theme.
+ICONS = {
+    "node": '<rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 7h.01M7 17h.01"/>',
+    "dashboard": '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/>'
+                 '<rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+    "mempool": '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+    "ckpool": '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
+    "wallet": '<path d="M4 7a2 2 0 0 1 2-2h11v4"/><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M16 13.5h2.5"/>',
+    "stamp": '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 14l2 2 4-4"/>',
+    "backup": '<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>',
+    "stop": '<rect x="6" y="6" width="12" height="12" rx="2"/>',
+}
+
+
+def icon_svg(key, color, size):
+    return ('<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 24 24" fill="none" stroke="%s" '
+            'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">%s</svg>' % (size, size, color, ICONS[key]))
 
 
 def run_gui():
@@ -238,6 +300,15 @@ def run_gui():
                 Gio.AppInfo.launch_default_for_uri(uri, None)
             except Exception:
                 pass
+
+    def paint_icon(image, key, color, size=20):
+        """Dessine l'icone dans le Gtk.Image ; GTK la calcule a la bonne taille, aussi sur les ecrans a haute densite."""
+        try:
+            data = GLib.Bytes.new(icon_svg(key, color, size).encode("utf-8"))
+            image.set_from_gicon(Gio.BytesIcon.new(data), Gtk.IconSize.MENU)
+            image.set_pixel_size(size)
+        except Exception:
+            pass                      # sans dessinateur SVG : le menu reste lisible, sans icones
 
     class Win(Gtk.ApplicationWindow):
         def __init__(self, app):
@@ -262,49 +333,8 @@ def run_gui():
             root = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
             self.add(root)
 
-            # ---- menu de gauche
-            side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-            side.set_size_request(240, -1)
-            side.get_style_context().add_class("side")
-            head = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
-            head.set_margin_top(22)
-            head.set_margin_bottom(18)
-            head.set_margin_start(20)
-            head.set_margin_end(20)
-            head.pack_start(Gtk.Image.new_from_icon_name("radthal", Gtk.IconSize.DND), False, False, 0)
-            brand = Gtk.Label(label="Radthal", xalign=0)
-            brand.get_style_context().add_class("brand")
-            head.pack_start(brand, False, False, 0)
-            side.pack_start(head, False, False, 0)
-
-            self.listbox = Gtk.ListBox()
-            self.listbox.set_selection_mode(Gtk.SelectionMode.SINGLE)
-            for key, label, port in PAGES:
-                row = Gtk.ListBoxRow()
-                row.key, row.port = key, port
-                row.add(Gtk.Label(label=label, xalign=0))
-                self.listbox.add(row)
-            self.listbox.connect("row-selected", self.on_row)
-            side.pack_start(self.listbox, False, False, 0)
-
-            side.pack_start(Gtk.Box(), True, True, 0)           # espace
-            self.summary = Gtk.Label(label="", xalign=0)
-            self.summary.set_line_wrap(True)
-            self.summary.set_margin_start(20)
-            self.summary.set_margin_end(14)
-            self.summary.set_margin_bottom(10)
-            self.summary.get_style_context().add_class("muted")
-            side.pack_start(self.summary, False, False, 0)
-            for text, handler in (("Copier mes sauvegardes", self.on_backup), ("Arrêter le nœud", self.on_stop),
-                                  ("À propos", self.on_about)):
-                b = Gtk.Button(label=text)
-                b.set_margin_start(16)
-                b.set_margin_end(16)
-                b.set_margin_bottom(8)
-                b.connect("clicked", handler)
-                side.pack_start(b, False, False, 0)
-            side.pack_start(Gtk.Box(), False, False, 6)
-            root.pack_start(side, False, False, 0)
+            # ---- menu de gauche : la piece, l'etat du noeud, les pages, puis les actions
+            root.pack_start(self.build_menu(), False, False, 0)
 
             # ---- contenu : l'ecran d'attente ou la page choisie
             main = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
@@ -324,6 +354,115 @@ def run_gui():
             GLib.timeout_add(2000, self.refresh)
             self.look_for_update()
             GLib.timeout_add_seconds(UPDATE_EVERY, self.look_for_update)
+
+        # ---------------- menu de gauche
+        def build_menu(self):
+            side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+
+            head = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+            head.set_margin_top(18)
+            head.set_margin_bottom(14)
+            coin = Gtk.Image.new_from_icon_name("radthal", Gtk.IconSize.DIALOG)
+            coin.set_pixel_size(104)
+            brand = Gtk.Label(label="Radthal")
+            brand.get_style_context().add_class("brand")
+            head.pack_start(coin, False, False, 0)
+            head.pack_start(brand, False, False, 0)
+            side.pack_start(head, False, False, 0)
+
+            side.pack_start(self.build_status_card(), False, False, 0)
+
+            self.listbox = Gtk.ListBox()
+            self.listbox.set_selection_mode(Gtk.SelectionMode.SINGLE)
+            self.listbox.set_margin_top(12)
+            self.rows = []
+            for key, label, port in PAGES:
+                row = Gtk.ListBoxRow()
+                row.key, row.port = key, port
+                row.icon = Gtk.Image()
+                paint_icon(row.icon, key, "#a3afc3")
+                line = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+                line.pack_start(row.icon, False, False, 0)
+                line.pack_start(Gtk.Label(label=label, xalign=0), False, False, 0)
+                row.add(line)
+                self.rows.append(row)
+                self.listbox.add(row)
+            self.listbox.connect("row-selected", self.on_row)
+            side.pack_start(self.listbox, False, False, 0)
+
+            side.pack_start(Gtk.Box(), True, True, 0)           # espace
+            side.pack_start(self.menu_button("Copier mes sauvegardes", "backup", "primary", self.on_backup), False, False, 0)
+            side.pack_start(self.menu_button("Arrêter le nœud", "stop", "stop", self.on_stop), False, False, 0)
+            about = self.menu_button("À propos · version %s" % VERSION, None, "link", self.on_about)
+            side.pack_start(about, False, False, 0)
+            side.pack_start(Gtk.Box(), False, False, 4)
+
+            # sur un petit ecran, le menu defile au lieu d'agrandir la fenetre
+            scroll = Gtk.ScrolledWindow()
+            scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+            scroll.set_size_request(256, -1)
+            scroll.get_style_context().add_class("side")
+            scroll.add(side)
+            return scroll
+
+        def build_status_card(self):
+            card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+            card.get_style_context().add_class("card")
+            card.set_margin_start(14)
+            card.set_margin_end(14)
+            line = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            self.dot = Gtk.Label(label="●")
+            self.dot.get_style_context().add_class("dot")
+            self.dot.get_style_context().add_class("wait")
+            self.state_text = Gtk.Label(label="Démarrage…", xalign=0)
+            self.state_text.get_style_context().add_class("state")
+            line.pack_start(self.dot, False, False, 0)
+            line.pack_start(self.state_text, False, False, 0)
+            card.pack_start(line, False, False, 0)
+
+            numbers = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+            numbers.set_homogeneous(True)
+            made = []
+            for caption in ("blocs", "connexions"):
+                column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+                value = Gtk.Label(label="–", xalign=0)
+                value.get_style_context().add_class("num")
+                name = Gtk.Label(label=caption, xalign=0)
+                name.get_style_context().add_class("cap")
+                column.pack_start(value, False, False, 0)
+                column.pack_start(name, False, False, 0)
+                numbers.pack_start(column, True, True, 0)
+                made.append((value, name))
+            (self.blocks_value, _), (self.peers_value, self.peers_name) = made
+            card.pack_start(numbers, False, False, 0)
+            return card
+
+        def show_status(self, color, text, blocks, peers):
+            style = self.dot.get_style_context()
+            for c in ("ok", "wait", "bad", "off"):
+                style.remove_class(c)
+            style.add_class(color)
+            self.state_text.set_text(text)
+            self.blocks_value.set_text("–" if blocks is None else thousands(blocks))
+            self.peers_value.set_text("–" if peers is None else str(peers))
+            self.peers_name.set_text("connexion" if peers == 1 else "connexions")
+
+        def menu_button(self, text, icon, style, handler):
+            b = Gtk.Button()
+            line = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            line.set_halign(Gtk.Align.CENTER)
+            if icon:
+                image = Gtk.Image()
+                paint_icon(image, icon, "#ff7a2f" if style == "primary" else "#a3afc3", 16)
+                line.pack_start(image, False, False, 0)
+            line.pack_start(Gtk.Label(label=text), False, False, 0)
+            b.add(line)
+            b.get_style_context().add_class(style)
+            b.set_margin_start(14)
+            b.set_margin_end(14)
+            b.set_margin_bottom(7)
+            b.connect("clicked", handler)
+            return b
 
         # ---------------- mise a jour de l'application
         def build_banner(self):
@@ -419,7 +558,9 @@ def run_gui():
             box.get_style_context().add_class("splash")
             box.set_halign(Gtk.Align.CENTER)
             box.set_valign(Gtk.Align.CENTER)
-            box.pack_start(Gtk.Image.new_from_icon_name("radthal", Gtk.IconSize.DIALOG), False, False, 0)
+            coin = Gtk.Image.new_from_icon_name("radthal", Gtk.IconSize.DIALOG)
+            coin.set_pixel_size(176)
+            box.pack_start(coin, False, False, 0)
             self.splash_title = Gtk.Label(label="Radthal")
             self.splash_title.get_style_context().add_class("big")
             self.splash_text = Gtk.Label(label="")
@@ -461,7 +602,7 @@ def run_gui():
                 self.running_since = None
             waited = time.time() - self.running_since if self.running_since else 0
             code, title, text, action = describe(status, detail, svc, ready, waited)
-            self.summary.set_text(summarize(state) if ready else "")
+            self.show_status(*menu_status(state, code))
             if ready:
                 if not self.ready:
                     self.ready = True
@@ -514,6 +655,8 @@ def run_gui():
         def on_row(self, listbox, row):
             if row is None:
                 return
+            for r in self.rows:                     # l'icone de la page choisie prend la couleur de repere
+                paint_icon(r.icon, r.key, "#2dd4bf" if r is row else "#a3afc3")
             self.current = row.key
             if self.ready:
                 self.show_page(row.key)
